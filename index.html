@@ -3096,18 +3096,59 @@ html[data-theme="dark"] .payday-row-right span.settled {
   background: var(--surface2) !important;
 }
 @media (max-width: 760px) {
+  .topbar .actions {
+    flex-wrap: nowrap !important;
+    gap: 6px !important;
+    align-items: center !important;
+  }
+  .topbar .mobile-avatar {
+    width: 38px !important;
+    height: 38px !important;
+    font-size: 13px !important;
+    flex-shrink: 0 !important;
+  }
+  .mobile-menu-control {
+    width: 40px !important;
+    height: 40px !important;
+    border-radius: 12px !important;
+  }
+  .notification-button {
+    width: 38px !important;
+    height: 38px !important;
+    border-radius: 12px !important;
+    flex-shrink: 0 !important;
+  }
   .dashboard-month-picker {
-    padding: 1px 2px;
-    border-radius: 12px;
+    display: inline-flex !important;
+    align-items: center !important;
+    padding: 0 2px !important;
+    border-radius: 999px !important;
+    background: var(--surface2) !important;
+    border: 1px solid var(--line) !important;
+    box-shadow: none !important;
+    height: 36px !important;
+    max-width: 104px !important;
+    flex-shrink: 1 !important;
   }
   .dashboard-month-picker .dash-month-btn {
     display: none !important;
   }
   .dashboard-month-picker select {
-    min-width: 112px;
-    max-width: 135px;
-    font-size: 12px;
-    padding: 7px 6px;
+    min-width: 0 !important;
+    width: auto !important;
+    max-width: 100px !important;
+    height: 34px !important;
+    min-height: 34px !important;
+    font-size: 12px !important;
+    font-weight: 750 !important;
+    letter-spacing: -0.01em !important;
+    padding: 4px 20px 4px 10px !important;
+    border-radius: 999px !important;
+    text-align: center !important;
+    text-overflow: clip !important;
+    overflow: hidden !important;
+    white-space: nowrap !important;
+    background: transparent !important;
   }
 }
 </style>
@@ -4729,7 +4770,7 @@ document.addEventListener('keydown',event=>{
   else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus()}
  }
 });
-window.addEventListener('resize',()=>{if(innerWidth>760)closeMobileMenu(false);if($('#transactions').classList.contains('active'))renderTransactions()});
+window.addEventListener('resize',()=>{populateDashboardMonthPicker();if(innerWidth>760)closeMobileMenu(false);if($('#transactions').classList.contains('active'))renderTransactions()});
 
 
 // ==========================================================================
@@ -4894,8 +4935,17 @@ function populateDashboardMonthPicker(){
   if(eff)monthSet.add(eff);
  });
  const months=[...monthSet].filter(m=>/^\d{4}-\d{2}$/.test(m)).sort();
+ const isCompactMobile=window.innerWidth<=760||document.body.classList.contains('force-mobile-preview');
  sel.innerHTML=months.map(m=>{
-  const label=new Date(m+'-01T12:00:00').toLocaleDateString('pt-BR',{month:'long',year:'numeric'});
+  const dt=new Date(m+'-01T12:00:00');
+  let label;
+  if(isCompactMobile){
+   const shortMon=dt.toLocaleDateString('pt-BR',{month:'short'}).replace('.','').replace(/^./,c=>c.toUpperCase());
+   const shortYr=String(dt.getFullYear()).slice(-2);
+   label=`${shortMon}/${shortYr}`;
+  }else{
+   label=dt.toLocaleDateString('pt-BR',{month:'long',year:'numeric'});
+  }
   return `<option value="${m}" ${m===selected?'selected':''}>${label}</option>`;
  }).join('');
  sel.value=selected;
