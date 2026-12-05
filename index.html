@@ -4835,34 +4835,17 @@ function mfNextMonthPaydayFromPurchase(purchaseIso){
 function effectiveAccountingMonth(t){
  if(!t)return currentMonth();
  if(t.type==='expense'){
+  // Exceção explícita 1: "Pagar no pagamento" (5º dia útil) entra na competência do mês da compra
   if(t.payOnPayday&&/^\d{4}-\d{2}-\d{2}$/.test(t.purchaseDate||'')){
    return t.purchaseDate.slice(0,7);
   }
-  // Se possui data da compra (purchaseDate) e não é um "Pagar depois" com data específica fora da competência:
-  if(!t.payLater&&/^\d{4}-\d{2}-\d{2}$/.test(t.purchaseDate||'')){
-   const pMonth=t.purchaseDate.slice(0,7);
-   const dMonth=monthKey(t.date);
-   // Se é parcela 1/N ou compra à vista cuja data de vencimento caiu no mês seguinte (virada de fatura), mantém no mês da compra
-   const m=String(t.installmentLabel||'').match(/(?:Parcela\s*)?(\d+)\s*\/\s*(\d+)/i);
-   const instNum=m?+m[1]:1;
-   if(instNum===1&&dMonth>=pMonth){
-    // Verifica se a diferença entre vencimento e compra é apenas virada de fatura (até 1 mês depois)
-    const [py,pm]=pMonth.split('-').map(Number);
-    const [dy,dm]=dMonth.split('-').map(Number);
-    const diffMonths=(dy-py)*12+(dm-pm);
-    if(diffMonths===0||diffMonths===1)return pMonth;
-   }
-   if(instNum>1){
-    // Para parcelas subsequentes (2/N, 3/N...), verifica se a 1ª parcela foi lançada no mês da fatura seguinte
-    const [py,pm]=pMonth.split('-').map(Number);
-    const expectedFromPurchase=new Date(py,pm-1+(instNum-1),1);
-    const expKey=`${expectedFromPurchase.getFullYear()}-${String(expectedFromPurchase.getMonth()+1).padStart(2,'0')}`;
-    const [dy,dm]=dMonth.split('-').map(Number);
-    const diffFromExp=(dy-expectedFromPurchase.getFullYear())*12+(dm-(expectedFromPurchase.getMonth()+1));
-    if(diffFromExp===1)return expKey;
-   }
+  // Exceção explícita 2: "Pagar depois" com data específica segue a data de pagamento/vencimento definida
+  if(t.payLater){
+   return monthKey(t.paymentDate||t.date);
   }
  }
+ // Cartão de crédito e demais lançamentos seguem a data de lançamento/fatura (t.date),
+ // mantendo purchaseDate apenas como referência histórica da compra.
  return monthKey(t.date);
 }
 
@@ -7424,12 +7407,26 @@ renderAll();initCloud();
   }
 
   function computeInvoicePostingDate(purchaseDate, card, overrideMonth){
+    const dueDay = Math.min(28, Math.max(1, Number(card?.dueDay) || 7));
     if(overrideMonth && /^\d{4}-\d{2}$/.test(overrideMonth)){
-      const dueDay = Math.min(28, Math.max(1, Number(card?.dueDay) || 7));
       return `${overrideMonth}-${String(dueDay).padStart(2, '0')}`;
     }
-    // Mantém a data da compra para que a 1ª parcela / compra à vista entre na competência do próprio mês da compra
-    return purchaseDate || today();
+    const baseIso = purchaseDate || today();
+    const parts = String(baseIso).split('-').map(Number);
+    if(parts.length === 3 && parts.every(Number.isInteger)){
+      const [y, m, day] = parts;
+      const closingDay = Math.min(31, Math.max(1, Number(card?.closingDay) || 25));
+      // Se o dia de vencimento é menor que o de fechamento (ex.: fecha dia 30, vence dia 07),
+      // a fatura que fecha no mês M vence em M+1; se vence no mesmo mês do fechamento, shift base = 0.
+      const baseShift = dueDay < closingDay ? 1 : 0;
+      // Compras no dia do fechamento ou após ele já entram no ciclo seguinte (+1).
+      const afterClosingShift = day >= closingDay ? 1 : 0;
+      const dt = new Date(y, (m - 1) + baseShift + afterClosingShift, 1);
+      const outY = dt.getFullYear();
+      const outM = String(dt.getMonth() + 1).padStart(2, '0');
+      return `${outY}-${outM}-${String(dueDay).padStart(2, '0')}`;
+    }
+    return baseIso;
   }
 
   function isDuplicateTransaction(candidate){
