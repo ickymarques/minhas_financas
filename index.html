@@ -4835,17 +4835,16 @@ function mfNextMonthPaydayFromPurchase(purchaseIso){
 function effectiveAccountingMonth(t){
  if(!t)return currentMonth();
  if(t.type==='expense'){
-  // Exceção explícita 1: "Pagar no pagamento" (5º dia útil) entra na competência do mês da compra
-  if(t.payOnPayday&&/^\d{4}-\d{2}-\d{2}$/.test(t.purchaseDate||'')){
-   return t.purchaseDate.slice(0,7);
-  }
-  // Exceção explícita 2: "Pagar depois" com data específica segue a data de pagamento/vencimento definida
+  // Exceção explícita: "Pagar depois" com data específica segue a data de pagamento/vencimento definida
   if(t.payLater){
    return monthKey(t.paymentDate||t.date);
   }
+  // Competência da compra: compras em 11/2026 pertencem à competência 11/2026 (pagas com o salário ref. 11/2026),
+  // mesmo quando o vencimento/fatura cai no mês seguinte (ex.: 12/2026) ou no 5º dia útil.
+  if(/^\d{4}-\d{2}-\d{2}$/.test(t.purchaseDate||'')){
+   return t.purchaseDate.slice(0,7);
+  }
  }
- // Cartão de crédito e demais lançamentos seguem a data de lançamento/fatura (t.date),
- // mantendo purchaseDate apenas como referência histórica da compra.
  return monthKey(t.date);
 }
 
@@ -6593,7 +6592,7 @@ function cardUsed(id){
 function invoiceFor(id,key){
  const card=state.cards.find(c=>c.id===id);
  if(!card)return 0;
- return state.transactions.filter(t=>txBelongsToCard(t,card)&&effectiveAccountingMonth(t)===key).reduce((s,t)=>s+(+t.amount||0),0);
+ return state.transactions.filter(t=>txBelongsToCard(t,card)&&monthKey(t.date)===key).reduce((s,t)=>s+(+t.amount||0),0);
 }
 function currentInvoice(id){return invoiceFor(id,currentMonth())}
 function nextMonthKey(){const d=new Date();d.setMonth(d.getMonth()+1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}
