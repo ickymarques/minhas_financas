@@ -4835,12 +4835,15 @@ function mfNextMonthPaydayFromPurchase(purchaseIso){
 function effectiveAccountingMonth(t){
  if(!t)return currentMonth();
  if(t.type==='expense'){
+  // Compra parcelada (ou com parcela específica): cada parcela entra na competência da data daquela parcela (t.date)
+  if(isInstallmentTx(t)&&/^\d{4}-\d{2}-\d{2}$/.test(t.date||'')){
+   return monthKey(t.date);
+  }
   // Exceção explícita: "Pagar depois" com data específica segue a data de pagamento/vencimento definida
   if(t.payLater){
    return monthKey(t.paymentDate||t.date);
   }
-  // Competência da compra: compras em 11/2026 pertencem à competência 11/2026 (pagas com o salário ref. 11/2026),
-  // mesmo quando o vencimento/fatura cai no mês seguinte (ex.: 12/2026) ou no 5º dia útil.
+  // Demais compras à vista: seguem o mês da compra (purchaseDate) quando informado
   if(/^\d{4}-\d{2}-\d{2}$/.test(t.purchaseDate||'')){
    return t.purchaseDate.slice(0,7);
   }
