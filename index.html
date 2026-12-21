@@ -3431,34 +3431,109 @@ html[data-theme="dark"] .payday-row-right span.settled {
 
 <style id="mf-crm-sidebar-style">
 /* ==========================================================================
-   ABA LATERAL ESTILO CRM BANHO E TOSA DA LU (FLOATING CARD + PILL ATIVO)
+   ABA LATERAL OCULTA POR PADRÃO + REVELAÇÃO AO PASSAR O MOUSE NO TOPO
    ========================================================================== */
+.topbar-hover-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 14px 6px 8px;
+  border-radius: 18px;
+  cursor: pointer;
+  transition: background-color 0.2s ease, box-shadow 0.2s ease;
+}
+.topbar-hover-trigger:hover {
+  background: var(--surface2, #f1f5f9);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+}
+.topbar-photo-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1.5px solid var(--line, #cbd5e1);
+  background: var(--surface2, #eef2ff);
+  color: var(--text, #17315c);
+  font-size: 14px;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  background-size: cover;
+  background-position: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.topbar-photo-avatar.has-photo {
+  color: transparent;
+  font-size: 0 !important;
+}
+.topbar-identity {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.topbar-app-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.topbar-app-brand {
+  font-size: 20px;
+  font-weight: 850;
+  letter-spacing: -0.03em;
+  color: var(--text, #0f172a);
+}
+.topbar-view-sep {
+  color: var(--muted, #64748b);
+  font-weight: 700;
+}
+.topbar-identity h1 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--muted, #475569);
+}
+.topbar-identity p {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 650;
+  color: var(--text, #334155);
+}
+
 @media (min-width: 761px) {
   body:not(.force-mobile-preview) .app {
-    grid-template-columns: 88px minmax(0, 1fr) !important;
-  }
-  body.sidebar-pinned:not(.force-mobile-preview) .app {
-    grid-template-columns: 274px minmax(0, 1fr) !important;
+    grid-template-columns: minmax(0, 1fr) !important;
   }
   body:not(.force-mobile-preview) #appSidebar {
-    position: sticky !important;
+    position: fixed !important;
     top: 14px !important;
+    left: 14px !important;
+    bottom: 14px !important;
+    width: 272px !important;
     height: calc(100vh - 28px) !important;
-    margin: 14px 0 14px 14px !important;
+    margin: 0 !important;
     border-radius: 26px !important;
     background: var(--surface, #ffffff) !important;
     border: 1px solid var(--line, #e2e8f0) !important;
-    box-shadow: 0 16px 40px -12px rgba(15, 23, 42, 0.14), 0 4px 14px rgba(15, 23, 42, 0.05) !important;
-    padding: 18px 12px !important;
+    box-shadow: 0 22px 54px -12px rgba(15, 23, 42, 0.24) !important;
+    padding: 18px 14px !important;
     display: flex !important;
     flex-direction: column !important;
-    overflow: hidden !important;
+    z-index: 120 !important;
+    transform: translateX(calc(-100% - 28px)) !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease !important;
   }
-  body:not(.force-mobile-preview) #appSidebar:is(:hover, :has(:focus-visible)),
+  body:not(.force-mobile-preview) .topbar-hover-trigger:hover ~ .app #appSidebar,
+  body:not(.force-mobile-preview) .topbar:hover + .app #appSidebar,
+  body:not(.force-mobile-preview) #appSidebar.is-hover-open,
+  body:not(.force-mobile-preview) #appSidebar:hover,
+  body:not(.force-mobile-preview) #appSidebar:focus-within,
   body.sidebar-pinned:not(.force-mobile-preview) #appSidebar {
-    width: 260px !important;
-    padding: 18px 14px !important;
-    box-shadow: 0 22px 50px -12px rgba(15, 23, 42, 0.2), 0 6px 18px rgba(15, 23, 42, 0.08) !important;
+    transform: translateX(0) !important;
+    opacity: 1 !important;
+    pointer-events: auto !important;
   }
   body:not(.force-mobile-preview) #appSidebar .brand {
     margin: 0 0 18px 0 !important;
@@ -3469,25 +3544,14 @@ html[data-theme="dark"] .payday-row-right span.settled {
     gap: 10px !important;
   }
   body:not(.force-mobile-preview) #appSidebar .brand-wordmark {
+    display: block !important;
     font-size: 15px !important;
     font-weight: 800 !important;
-    letter-spacing: -0.02em !important;
   }
   body:not(.force-mobile-preview) #appSidebar .brand-wordmark small {
+    display: block !important;
     font-size: 10px !important;
-    font-weight: 600 !important;
-    letter-spacing: 0.03em !important;
-    text-transform: uppercase !important;
     color: var(--muted) !important;
-  }
-  body:not(.force-mobile-preview) #appSidebar .sidebar-pin {
-    top: 22px !important;
-    right: 14px !important;
-    width: 30px !important;
-    height: 30px !important;
-    border-radius: 50% !important;
-    background: var(--surface2, #f1f5f9) !important;
-    border: 1px solid var(--line, #e2e8f0) !important;
   }
   body:not(.force-mobile-preview) #sideNav {
     display: grid !important;
@@ -3495,31 +3559,23 @@ html[data-theme="dark"] .payday-row-right span.settled {
     flex: 1 1 auto !important;
     align-content: start !important;
     overflow-y: auto !important;
-    padding-right: 2px !important;
   }
   body:not(.force-mobile-preview) #sideNav button {
-    position: relative !important;
     display: flex !important;
     align-items: center !important;
     gap: 12px !important;
     width: 100% !important;
     min-height: 46px !important;
-    padding: 8px 10px !important;
+    padding: 8px 12px !important;
     border-radius: 999px !important;
     font-size: 13.5px !important;
     font-weight: 600 !important;
     color: var(--muted, #475569) !important;
     background: transparent !important;
     border: 0 !important;
-    transition: background-color 0.2s ease, color 0.2s ease, transform 0.18s ease, box-shadow 0.2s ease !important;
   }
-  body:not(.force-mobile-preview) #sideNav button:hover {
-    background: var(--surface2, #f1f5f9) !important;
-    color: var(--text, #0f172a) !important;
-    transform: translateX(2px) !important;
-  }
-  body:not(.force-mobile-preview) #sideNav button::before {
-    display: none !important;
+  body:not(.force-mobile-preview) #sideNav button span {
+    opacity: 1 !important;
   }
   body:not(.force-mobile-preview) #sideNav button .side-icon {
     width: 34px !important;
@@ -3529,16 +3585,6 @@ html[data-theme="dark"] .payday-row-right span.settled {
     border-radius: 50% !important;
     background: var(--surface2, #f1f5f9) !important;
     color: #475569 !important;
-    transition: background-color 0.2s ease, color 0.2s ease !important;
-  }
-  body:not(.force-mobile-preview) #sideNav button .side-icon.uber-app-icon {
-    padding: 0 !important;
-    width: 24px !important;
-    height: 24px !important;
-    flex: 0 0 24px !important;
-    margin: 5px !important;
-    border-radius: 0 !important;
-    background-color: currentColor !important;
   }
   body:not(.force-mobile-preview) #sideNav button.active {
     background: linear-gradient(135deg, #1d6bf3 0%, #0d53e0 100%) !important;
@@ -3554,102 +3600,26 @@ html[data-theme="dark"] .payday-row-right span.settled {
     content: '›';
     margin-left: auto;
     font-size: 18px;
-    font-weight: 400;
     line-height: 1;
-    opacity: 0;
-    transition: opacity 0.15s ease;
-  }
-  body:not(.force-mobile-preview) #appSidebar:is(:hover, :has(:focus-visible)) #sideNav button.active::after,
-  body.sidebar-pinned:not(.force-mobile-preview) #sideNav button.active::after {
-    opacity: 0.92;
   }
   body:not(.force-mobile-preview) #appSidebar .aside-bottom {
     position: static !important;
+    opacity: 1 !important;
+    pointer-events: auto !important;
     margin-top: 12px !important;
     padding-top: 12px !important;
     border-top: 1px solid var(--line, #e2e8f0) !important;
     display: flex !important;
     align-items: center !important;
     justify-content: space-between !important;
-    gap: 8px !important;
-    font-size: 11.5px !important;
-    color: var(--muted) !important;
   }
+  body:not(.force-mobile-preview) #appSidebar #cloudEmail,
   body:not(.force-mobile-preview) #appSidebar .aside-bottom br {
     display: none !important;
   }
-  body:not(.force-mobile-preview) #appSidebar #cloudEmail {
-    display: none !important;
-  }
-  body:not(.force-mobile-preview) #appSidebar #cloudText {
-    display: inline-flex !important;
-    align-items: center !important;
-    gap: 5px !important;
-    padding: 4px 10px !important;
-    border-radius: 999px !important;
-    background: rgba(16, 185, 129, 0.12) !important;
-    border: 1px solid rgba(16, 185, 129, 0.28) !important;
-    color: var(--good, #059669) !important;
-    font-size: 11px !important;
-    font-weight: 700 !important;
-  }
 }
 
-/* Dark mode */
-html[data-theme="dark"] #appSidebar {
-  background: var(--surface, #131c2e) !important;
-  border-color: var(--line, #28364f) !important;
-}
-html[data-theme="dark"] #sideNav button .side-icon {
-  background: var(--surface2, #1c283e) !important;
-  color: #cbd5e1 !important;
-}
-html[data-theme="dark"] #sideNav button.active {
-  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%) !important;
-  color: #ffffff !important;
-}
-html[data-theme="dark"] #sideNav button.active .side-icon {
-  background: rgba(255, 255, 255, 0.22) !important;
-  color: #ffffff !important;
-}
-
-/* Mobile Drawer no mesmo estilo */
-@media (max-width: 760px) {
-  body.menu-open #appSidebar {
-    margin: 10px !important;
-    height: calc(100dvh - 20px) !important;
-    border-radius: 26px !important;
-    border: 1px solid var(--line, #e2e8f0) !important;
-    box-shadow: 0 22px 54px rgba(15, 23, 42, 0.28) !important;
-  }
-  #sideNav button {
-    border-radius: 999px !important;
-    padding: 8px 12px !important;
-    min-height: 48px !important;
-  }
-  #sideNav button .side-icon {
-    width: 34px !important;
-    height: 34px !important;
-    padding: 7px !important;
-    border-radius: 50% !important;
-    background: var(--surface2, #f1f5f9) !important;
-  }
-  #sideNav button.active {
-    background: linear-gradient(135deg, #1d6bf3 0%, #0d53e0 100%) !important;
-    color: #ffffff !important;
-    box-shadow: 0 8px 20px -6px rgba(29, 107, 243, 0.5) !important;
-  }
-  #sideNav button.active .side-icon {
-    background: rgba(255, 255, 255, 0.22) !important;
-    color: #ffffff !important;
-  }
-  #sideNav button.active::after {
-    content: '›';
-    margin-left: auto;
-    font-size: 18px;
-    line-height: 1;
-  }
-}
+/* Hover JS controller hook for topbar -> sidebar */
 </style>
 
 </head>
@@ -3735,7 +3705,17 @@ html[data-theme="dark"] #sideNav button.active .side-icon {
   <main>
     <div class="topbar">
       <button id="menuOpen" class="mobile-menu-control" type="button" aria-label="Abrir menu" aria-controls="appSidebar" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
-      <div><h1 id="viewTitle">Início</h1><p id="viewSubtitle">Visão geral das suas finanças.</p></div>
+      <div class="topbar-hover-trigger" id="topbarHoverTrigger" tabindex="0" aria-label="Passe o mouse para abrir o menu lateral">
+        <button type="button" class="topbar-photo-avatar" id="topbarPhotoAvatar" aria-label="Abrir meu perfil" data-profile-section="profile-settings">MF</button>
+        <div class="topbar-identity">
+          <div class="topbar-app-row">
+            <strong class="topbar-app-brand">Meu financeiro</strong>
+            <span class="topbar-view-sep" aria-hidden="true">·</span>
+            <h1 id="viewTitle">Início</h1>
+          </div>
+          <p id="viewSubtitle">Visão geral das suas finanças.</p>
+        </div>
+      </div>
       <div class="actions"><button type="button" class="mobile-avatar" id="mobileAvatar" aria-label="Abrir meu perfil" data-profile-section="profile-settings">MF</button><div class="dashboard-month-picker" id="dashboardMonthPicker"><button type="button" class="btn dash-month-btn" id="dashPrevMonth" aria-label="Mês anterior" title="Mês anterior">‹</button><select id="dashboardMonthSelect" aria-label="Mês de visualização da página inicial"></select><button type="button" class="btn dash-month-btn" id="dashNextMonth" aria-label="Próximo mês" title="Próximo mês">›</button></div><button class="notification-button" id="notificationButton" type="button" aria-label="Abrir central de notificações"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg><span class="notification-badge" id="notificationBadge" hidden>0</span></button><button class="btn" id="syncTop">☁ Sincronizar</button><button class="desktop-top-launch income" id="desktopIncome"><span>↗</span> Entrada</button><button class="desktop-top-launch expense" id="desktopExpense"><span>↘</span> Saída</button></div>
     </div>
 
@@ -4508,7 +4488,7 @@ function displayUser(){
  const greeting=$('#mobileGreeting'),avatar=$('#mobileAvatar'),preview=$('#profileAvatarPreview'),nameInput=$('#profileDisplayName');
  if(greeting)greeting.textContent=pretty?'Olá, '+pretty+'! 👋':'Olá! 👋';
  const parts=pretty.split(/\s+/).filter(Boolean),initials=parts.length?((parts[0][0]||'')+(parts[1]?.[0]||'')).toUpperCase():'MF';
- [avatar,preview].forEach(el=>{if(!el)return;if(p.avatar){el.textContent='';el.style.backgroundImage='url("'+p.avatar+'")';el.classList.add('has-photo')}else{el.textContent=initials;el.style.backgroundImage='';el.classList.remove('has-photo')}});
+ const topAv=$('#topbarPhotoAvatar');[avatar,preview,topAv].forEach(el=>{if(!el)return;if(p.avatar){el.textContent='';el.style.backgroundImage='url("'+p.avatar+'")';el.classList.add('has-photo')}else{el.textContent=initials;el.style.backgroundImage='';el.classList.remove('has-photo')}});const subEl=$('#viewSubtitle');if(subEl){const uLabel=pretty||'Usuário';subEl.textContent=uLabel;}
  if(nameInput&&document.activeElement!==nameInput)nameInput.value=p.displayName||pretty;
 }
 let preferencesBusy=false;
@@ -8365,5 +8345,20 @@ renderAll();initCloud();
 })();
 </script>
 
+<script>
+(function(){
+  const trig = document.getElementById('topbarHoverTrigger');
+  const side = document.getElementById('appSidebar');
+  if(!trig || !side) return;
+  let closeTimer = null;
+  const open = () => { clearTimeout(closeTimer); side.classList.add('is-hover-open'); };
+  const scheduleClose = () => { clearTimeout(closeTimer); closeTimer = setTimeout(() => side.classList.remove('is-hover-open'), 220); };
+  trig.addEventListener('mouseenter', open);
+  trig.addEventListener('focusin', open);
+  trig.addEventListener('mouseleave', scheduleClose);
+  side.addEventListener('mouseenter', open);
+  side.addEventListener('mouseleave', scheduleClose);
+})();
+</script>
 </body>
 </html>
