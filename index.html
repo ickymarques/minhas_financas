@@ -4225,6 +4225,8 @@ const DEFAULT_INCOME_SUBS = {
 };
 let INCOME_SUBS = JSON.parse(JSON.stringify(DEFAULT_INCOME_SUBS));
 
+function alphaKey(v){return String(typeof subcategoryLabel==='function'?subcategoryLabel(v):v||'').replace(/^[^\p{L}\p{N}]+/u,'').trim()}
+function compareAlpha(a,b){return alphaKey(a).localeCompare(alphaKey(b),'pt-BR',{sensitivity:'base'})}
 function syncCategoriesFromState(){
  // Reset to defaults first
  Object.keys(CATS).forEach(k => delete CATS[k]);
@@ -4270,6 +4272,23 @@ function syncCategoriesFromState(){
    INCOME_SUBS = JSON.parse(JSON.stringify(DEFAULT_INCOME_SUBS));
   }
  }
+ // Ordenar categorias de despesa e suas subcategorias em ordem alfabética A-Z
+ const sortedCats = {};
+ Object.keys(CATS).sort(compareAlpha).forEach(cat => {
+  const subs = CATS[cat] || {};
+  const sortedSubs = {};
+  Object.keys(subs).sort(compareAlpha).forEach(sub => {
+   sortedSubs[sub] = subs[sub];
+  });
+  sortedCats[cat] = sortedSubs;
+ });
+ Object.keys(CATS).forEach(k => delete CATS[k]);
+ Object.assign(CATS, sortedCats);
+ // Ordenar categorias de receita e subcategorias A-Z
+ INCOME_CATEGORIES.sort(compareAlpha);
+ Object.keys(INCOME_SUBS).forEach(k => {
+  if(Array.isArray(INCOME_SUBS[k])) INCOME_SUBS[k].sort(compareAlpha);
+ });
  refreshCategoryDatalistAndSelects();
 }
 
@@ -6878,7 +6897,7 @@ $('#txForm [name=date]')?.addEventListener('change',()=>{if($('#txPayOnPayday')?
 function populateTxTaxonomy(){
  const cat=$('#txCategory'),pay=$('#txPayment');if(!cat||!pay)return;
  const income=txIsIncome();
- cat.innerHTML=(income?INCOME_CATEGORIES:Object.keys(CATS)).map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('');
+ cat.innerHTML=[...(income?INCOME_CATEGORIES:Object.keys(CATS))].sort(compareAlpha).map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('');
  fillTransactionPaymentFields(editingTxId?state.transactions.find(t=>t.id===editingTxId):null);
  const payLabel=pay.closest('.field')?.querySelector('label');if(payLabel)payLabel.textContent=income?'Recebido via':'Meio de pagamento';
  const desc=$('#txForm [name=description]');if(desc)desc.placeholder=income?'Ex.: Salário de agosto':'Ex.: Supermercado';
@@ -6893,8 +6912,8 @@ function populateTxTaxonomy(){
  updatePayLaterFields();
  updateTxSubcategories();
 }
-function updateTxSubcategories(){const cat=$('#txCategory'),sub=$('#txSubcategory'),kind=$('#txForm [name=expenseKind]');if(!cat||!sub)return;if(txIsIncome()){sub.innerHTML='';if(kind)kind.value='';populateTxLoanLinks(editingTxId?state.transactions.find(x=>x.id===editingTxId):null);return}const opts=CATS[cat.value]||{};sub.innerHTML=Object.keys(opts).map(s=>`<option value="${esc(s)}">${esc(subcategoryLabel(s))}</option>`).join('');if(kind&&sub.value)kind.value=opts[sub.value]||'Variável';populateTxLoanLinks(editingTxId?state.transactions.find(x=>x.id===editingTxId):null)}
-function uberCalc(u){const fuel=(u.km>0&&u.consumption>0)?(u.km/u.consumption)*u.fuelPrice:0;const maintenance=u.gross*(u.maintenancePct/100);const insurance=Math.round((Number(u.gross)||0)*0.016*100)/100;const net=u.gross+u.extra-fuel-maintenance-(Number(u.otherCosts)||0)-insurance;return{fuel,maintenance,insurance,net}}
+function updateTxSubcategories(){const cat=$('#txCategory'),sub=$('#txSubcategory'),kind=$('#txForm [name=expenseKind]');if(!cat||!sub)return;if(txIsIncome()){sub.innerHTML='';if(kind)kind.value='';populateTxLoanLinks(editingTxId?state.transactions.find(x=>x.id===editingTxId):null);return}const opts=CATS[cat.value]||{};sub.innerHTML=Object.keys(opts).sort(compareAlpha).map(s=>`<option value="${esc(s)}">${esc(subcategoryLabel(s))}</option>`).join('');if(kind&&sub.value)kind.value=opts[sub.value]||'Variável';populateTxLoanLinks(editingTxId?state.transactions.find(x=>x.id===editingTxId):null)}
+function uberCalc(u){const gross=(Number(u.gross)||0)+(Number(u.extra)||0);const fuel=(u.km>0&&u.consumption>0)?(u.km/u.consumption)*u.fuelPrice:0;const maintenance=(Number(u.gross)||0)*(u.maintenancePct/100);const insurance=Math.round(gross*0.016*100)/100;const payout=Math.max(0,Math.round((gross-insurance)*100)/100);const net=gross-fuel-maintenance-(Number(u.otherCosts)||0)-insurance;return{fuel,maintenance,insurance,payout,net}}
 function shiftUberMonth(direction){const el=$('#uberMonthFilter'),base=el.value==='all'?currentMonth():el.value,[year,month]=base.split('-').map(Number),date=new Date(year,month-1+direction,1),key=date.getFullYear()+'-'+String(date.getMonth()+1).padStart(2,'0');if(!Array.from(el.options).some(o=>o.value===key)){const option=document.createElement('option');option.value=key;option.textContent=date.toLocaleDateString('pt-BR',{month:'long',year:'numeric'});el.append(option);}el.value=key;renderUber();}
 
 function uberGraphScales(){const defaults={margin:{min:0,max:100},revenue:{min:0,max:2.5},consumption:{min:0,max:12}},stored=state.meta?.uberGraphScales||{};return Object.fromEntries(Object.entries(defaults).map(([key,d])=>{const r=stored[key];return [key,r&&Number.isFinite(r.min)&&Number.isFinite(r.max)&&r.min>=0&&r.max>r.min?r:d]}));}
@@ -7195,10 +7214,10 @@ $('#uberForm').addEventListener('submit',e=>{e.preventDefault();const f=new Form
      if(wantsIncome){
        if(old.linkedTxId){
          const ti=state.transactions.findIndex(t=>t.id===old.linkedTxId);
-         if(ti>=0)state.transactions[ti]={...state.transactions[ti],amount:Math.max(0,updated.net),date:updated.date};
+         if(ti>=0)state.transactions[ti]={...state.transactions[ti],amount:Math.max(0,updated.payout ?? ((updated.gross||0)+(updated.extra||0)-(updated.insurance||0))),date:updated.date,description:'Uber — repasse bruto menos seguro'};
        }else{
          const txId=uid();updated.linkedTxId=txId;
-         state.transactions.push({id:txId,type:'income',amount:Math.max(0,updated.net),description:'Uber — lucro líquido',category:'Renda extra',subcategory:'Uber',expenseKind:'Variável',date:updated.date,account:'Uber',payment:'Pix',cardId:'',installments:1,tags:['Uber']});
+         state.transactions.push({id:txId,type:'income',amount:Math.max(0,updated.payout ?? ((updated.gross||0)+(updated.extra||0)-(updated.insurance||0))),description:'Uber — repasse bruto menos seguro',category:'Renda extra',subcategory:'Uber',expenseKind:'Variável',date:updated.date,account:'Uber',payment:'Pix',cardId:'',installments:1,tags:['Uber']});
        }
      }else if(old.linkedTxId){
        state.transactions=state.transactions.filter(t=>t.id!==old.linkedTxId);
@@ -7209,7 +7228,7 @@ $('#uberForm').addEventListener('submit',e=>{e.preventDefault();const f=new Form
    editingUberId=null;
  }else{
    const u={id:uid(),...base};
-   if(f.get('linkIncome')==='yes'){const txId=uid();u.linkedTxId=txId;state.transactions.push({id:txId,type:'income',amount:Math.max(0,u.net),description:'Uber — lucro líquido',category:'Renda extra',subcategory:'Uber',expenseKind:'Variável',date:u.date,account:'Uber',payment:'Pix',cardId:'',installments:1,tags:['Uber']})}
+   if(f.get('linkIncome')==='yes'){const txId=uid();u.linkedTxId=txId;state.transactions.push({id:txId,type:'income',amount:Math.max(0,u.payout ?? ((u.gross||0)+(u.extra||0)-(u.insurance||0))),description:'Uber — repasse bruto menos seguro',category:'Renda extra',subcategory:'Uber',expenseKind:'Variável',date:u.date,account:'Uber',payment:'Pix',cardId:'',installments:1,tags:['Uber']})}
    state.uber.push(u);
  }
  resetUberForm();save();go('uber')});
