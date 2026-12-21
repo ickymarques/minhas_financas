@@ -4336,7 +4336,7 @@ const fmt=v=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).fo
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
 const monthKey=d=>{const x=new Date(d+'T12:00:00');return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}`};
-const SCHEMA_VERSION=8;
+const SCHEMA_VERSION=9;
 let editingTxId=null;
 let editingUberId=null;
 let editingRecId=null;
@@ -4396,7 +4396,7 @@ function inferCardId(transaction){
  if(!transaction||transaction.type!=='expense'||!/\bcr[eé]dito\b/i.test(String(transaction.payment||'')))return '';
  const issuer=String(transaction.payment||'').split(/\s+-\s+/)[0]||transaction.account||'',needle=normalizeCardName(issuer);
  if(!needle)return '';
- const aliases={itau:['itau'],c6:['c6','c6 bank'],nubank:['nubank','nu bank'],mercadopago:['mercado pago'],amazon:['amazon'],picpay:['picpay'],caixa:['caixa','caixa economica']};
+ const aliases={itau:['itau'],c6:['c6','c6 bank'],nubank:['nubank','nu bank'],mercadopago:['mercado pago'],amazon:['amazon','amazon bradesco','bradesco amazon'],picpay:['picpay'],caixa:['caixa','caixa economica']};
  const wanted=Object.entries(aliases).find(([,names])=>names.some(n=>needle===n||needle.includes(n)))?.[0]||needle;
  const card=state.cards.find(c=>{const name=normalizeCardName(c.name);const key=Object.entries(aliases).find(([,names])=>names.some(n=>name===n||name.includes(n)))?.[0]||name;return key===wanted||name===needle||name.includes(needle)||needle.includes(name)});
  return card?.id||'';
@@ -4426,14 +4426,45 @@ function reconcileAllUberTransactions(){
  });
  return changed;
 }
+
+function migrateBradescoToAmazonCredit(){
+ let migrated=false;
+ const amazonCard=state.cards.find(c=>/amazon/i.test(String(c.name||'')));
+ (state.transactions||[]).forEach(t=>{
+  if(t.type==='expense'&&/^bradesco\s*[-–—]\s*cr[eé]dito$/i.test(String(t.payment||''))){
+   t.payment='Amazon - Crédito';
+   if(/^bradesco$/i.test(String(t.account||'')))t.account='Amazon';
+   if(amazonCard)t.cardId=amazonCard.id;
+   else t.cardId=inferCardId(t)||t.cardId||'';
+   migrated=true;
+  }
+ });
+ if(migrated){
+  cacheState();
+  markPending();
+  scheduleCloudPush();
+ }
+ return migrated;
+}
+
 function normalizeState(){
  let changed=false;
  state.transactions=state.transactions||[];state.cards=state.cards||[];state.budgets=state.budgets||[];state.recurring=state.recurring||[];state.uber=state.uber||[];if(!Array.isArray(state.investments)){state.investments=[];changed=true}
  if((Number(state.meta?.schemaVersion)||0)<8){if(reconcileAllUberTransactions())changed=true;changed=true}
- state.transactions.forEach(t=>{if(!t.account){const inferred=inferAccountFromPayment(t.payment);if(inferred){t.account=inferred;changed=true}}if(!t.cardId){const inferredCard=inferCardId(t);if(inferredCard){t.cardId=inferredCard;changed=true}}});
+ state.transactions.forEach(t=>{
+  if(t.type==='expense'&&/^bradesco\s*[-–—]\s*cr[eé]dito$/i.test(String(t.payment||''))){
+   t.payment='Amazon - Crédito';
+   if(/^bradesco$/i.test(String(t.account||'')))t.account='Amazon';
+   t.cardId='';
+   changed=true;
+  }
+  if(!t.account){const inferred=inferAccountFromPayment(t.payment);if(inferred){t.account=inferred;changed=true}}
+  const inferredCard=inferCardId(t);
+  if(inferredCard&&t.cardId!==inferredCard){t.cardId=inferredCard;changed=true}
+ });
  state.meta=state.meta||{};if(state.meta.schemaVersion!==SCHEMA_VERSION){state.meta.schemaVersion=SCHEMA_VERSION;changed=true}syncCategoriesFromState();return changed
 }
-function applyState(data){Object.keys(state).forEach(k=>delete state[k]);Object.assign(state,data&&typeof data==='object'?data:emptyState());return normalizeState()}
+function applyState(data){Object.keys(state).forEach(k=>delete state[k]);Object.assign(state,data&&typeof data==='object'?data:emptyState());const n=normalizeState();return migrateBradescoToAmazonCredit()||n}
 function cacheState(){localStorage.setItem(activeCacheKey(),JSON.stringify(state))}
 function loadUserCache(userId){applyState(readLocalState(userCacheKey(userId))||emptyState());renderAll()}
 function loadLocalOnlyCache(){applyState(readLocalState(LOCAL_ONLY_KEY)||emptyState());renderAll()}
