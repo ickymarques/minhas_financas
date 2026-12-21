@@ -3871,7 +3871,7 @@ html[data-theme="dark"] .payday-row-right span.settled {
             <div class="uber-form-row full"><div class="field"><label>Receita bruta</label><input name="gross" type="number" inputmode="decimal" min="0" step="0.01" required placeholder="0,00"></div><div class="field"><label>Gorjetas / extra</label><input name="extra" type="number" inputmode="decimal" min="0" step="0.01" value="0"></div></div>
             <div class="uber-form-row full"><div class="field"><label>Consumo (km/L)</label><input name="consumption" type="number" inputmode="decimal" min="0" step="0.1" placeholder="Ex.: 10,5"></div><div class="field"><label>Combustível (R$/L)</label><input name="fuelPrice" type="number" inputmode="decimal" min="0" step="0.01" placeholder="Ex.: 5,89"></div></div>
             <div class="uber-form-row full"><div class="field"><label>Outros custos</label><input name="otherCosts" type="number" inputmode="decimal" min="0" step="0.01" value="0"></div><div class="field"><label>Manutenção (%)</label><input name="maintenancePct" type="number" inputmode="decimal" min="0" max="100" step="0.1" value="0" placeholder="Ex.: 12"></div></div>
-            <div class="field full"><label>Destino da renda</label><select name="linkIncome"><option value="yes">Lançar líquido no financeiro</option><option value="no">Somente registrar no Uber</option></select></div>
+            <div class="field full"><label>Destino da renda</label><select name="linkIncome"><option value="yes">Lançar repasse (bruto − seguro) no financeiro</option><option value="no">Somente registrar no Uber</option></select></div>
             <div class="field full"><label class="checkline"><input name="piggy" type="checkbox"> Marcar que parte do valor foi guardada em caixinha/reserva</label></div>
             <div class="full"><button type="submit" class="btn primary" style="width:100%">Registrar dia</button></div>
           </form>
@@ -4331,7 +4331,7 @@ const fmt=v=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).fo
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
 const monthKey=d=>{const x=new Date(d+'T12:00:00');return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}`};
-const SCHEMA_VERSION=7;
+const SCHEMA_VERSION=8;
 let editingTxId=null;
 let editingUberId=null;
 let editingRecId=null;
@@ -4396,10 +4396,35 @@ function inferCardId(transaction){
  const card=state.cards.find(c=>{const name=normalizeCardName(c.name);const key=Object.entries(aliases).find(([,names])=>names.some(n=>name===n||name.includes(n)))?.[0]||name;return key===wanted||name===needle||name.includes(needle)||needle.includes(name)});
  return card?.id||'';
 }
+function uberPayout(u){const c=uberCalc(u);return Math.max(0,Number(c.payout ?? ((Number(u?.gross)||0)+(Number(u?.extra)||0)-(Number(c.insurance)||0)))||0)}
+function reconcileAllUberTransactions(){
+ let changed=false;
+ const uberList=Array.isArray(state.uber)?state.uber:[];
+ const byId=new Map();
+ uberList.forEach(u=>{
+  const calc=uberCalc(u);
+  const payout=uberPayout(u);
+  if(u.insurance!==calc.insurance){u.insurance=calc.insurance;changed=true}
+  if(u.net!==calc.net){u.net=calc.net;changed=true}
+  if(u.linkedTxId)byId.set(u.linkedTxId,u);
+ });
+ (state.transactions||[]).forEach(t=>{
+  if(t.type!=='income')return;
+  const linkedUber=byId.get(t.id)||uberList.find(u=>u.linkedTxId===t.id);
+  const isUberTx=!!linkedUber||(String(t.account||'').toLowerCase()==='uber')||(Array.isArray(t.tags)&&t.tags.some(g=>String(g).toLowerCase()==='uber'))||/^uber\s*[—–-]/i.test(String(t.description||''));
+  if(!isUberTx)return;
+  if(linkedUber&&!linkedUber.linkedTxId){linkedUber.linkedTxId=t.id;changed=true}
+  const targetAmount=linkedUber?uberPayout(linkedUber):Math.max(0,Number(t.amount)||0);
+  if(Number(t.amount)!==targetAmount){t.amount=targetAmount;changed=true}
+  const expectedDesc='Uber — repasse bruto menos seguro';
+  if(t.description!==expectedDesc){t.description=expectedDesc;changed=true}
+ });
+ return changed;
+}
 function normalizeState(){
  let changed=false;
  state.transactions=state.transactions||[];state.cards=state.cards||[];state.budgets=state.budgets||[];state.recurring=state.recurring||[];state.uber=state.uber||[];if(!Array.isArray(state.investments)){state.investments=[];changed=true}
- if((Number(state.meta?.schemaVersion)||0)<7){state.uber.forEach(u=>{const previous=Number(u.net)||0,calc=uberCalc(u);u.insurance=calc.insurance;u.net=calc.net;if(u.linkedTxId){const linked=state.transactions.find(t=>t.id===u.linkedTxId);if(linked&&linked.type==='income'&&linked.description==='Uber — lucro líquido'&&Math.abs((Number(linked.amount)||0)-Math.max(0,previous))<0.02)linked.amount=Math.max(0,calc.net)}});changed=true}
+ if((Number(state.meta?.schemaVersion)||0)<8){if(reconcileAllUberTransactions())changed=true;changed=true}
  state.transactions.forEach(t=>{if(!t.account){const inferred=inferAccountFromPayment(t.payment);if(inferred){t.account=inferred;changed=true}}if(!t.cardId){const inferredCard=inferCardId(t);if(inferredCard){t.cardId=inferredCard;changed=true}}});
  state.meta=state.meta||{};if(state.meta.schemaVersion!==SCHEMA_VERSION){state.meta.schemaVersion=SCHEMA_VERSION;changed=true}syncCategoriesFromState();return changed
 }
@@ -6995,7 +7020,7 @@ function resetUberForm(){const f=$('#uberForm');editingUberId=null;f.reset();f.e
 const cancelUberEdit=document.createElement('button');cancelUberEdit.id='cancelUberEdit';cancelUberEdit.type='button';cancelUberEdit.className='btn full';cancelUberEdit.textContent='Cancelar edição';cancelUberEdit.hidden=true;cancelUberEdit.onclick=resetUberForm;$('#uberForm').appendChild(cancelUberEdit);
 window.removeUber=id=>{if(confirm('Excluir este registro do Uber?')){const u=state.uber.find(x=>x.id===id);if(u?.linkedTxId)state.transactions=state.transactions.filter(t=>t.id!==u.linkedTxId);state.uber=state.uber.filter(x=>x.id!==id);save()}}
 
-function renderAll(){renderDashboard();renderTransactions();renderCards();renderBudget();renderUberBudgetNote();renderProjection();renderInvestments();renderUber();renderNotificationCenter()}
+function renderAll(){reconcileAllUberTransactions();renderDashboard();renderTransactions();renderCards();renderBudget();renderUberBudgetNote();renderProjection();renderInvestments();renderUber();renderNotificationCenter()}
 
 let editingInvestmentId=null;
 let cdiAnnualRate=null,cdiRateDate='',cdiRateSource='',cdiIsCached=false,cdiLoading=false,cdiRefreshTask=null,cdiLastAttempt=0;
@@ -7214,10 +7239,10 @@ $('#uberForm').addEventListener('submit',e=>{e.preventDefault();const f=new Form
      if(wantsIncome){
        if(old.linkedTxId){
          const ti=state.transactions.findIndex(t=>t.id===old.linkedTxId);
-         if(ti>=0)state.transactions[ti]={...state.transactions[ti],amount:Math.max(0,updated.payout ?? ((updated.gross||0)+(updated.extra||0)-(updated.insurance||0))),date:updated.date,description:'Uber — repasse bruto menos seguro'};
+         if(ti>=0)state.transactions[ti]={...state.transactions[ti],amount:Math.max(0,uberPayout(updated)),date:updated.date,description:'Uber — repasse bruto menos seguro'};
        }else{
          const txId=uid();updated.linkedTxId=txId;
-         state.transactions.push({id:txId,type:'income',amount:Math.max(0,updated.payout ?? ((updated.gross||0)+(updated.extra||0)-(updated.insurance||0))),description:'Uber — repasse bruto menos seguro',category:'Renda extra',subcategory:'Uber',expenseKind:'Variável',date:updated.date,account:'Uber',payment:'Pix',cardId:'',installments:1,tags:['Uber']});
+         state.transactions.push({id:txId,type:'income',amount:Math.max(0,uberPayout(updated)),description:'Uber — repasse bruto menos seguro',category:'Renda extra',subcategory:'Uber',expenseKind:'Variável',date:updated.date,account:'Uber',payment:'Pix',cardId:'',installments:1,tags:['Uber']});
        }
      }else if(old.linkedTxId){
        state.transactions=state.transactions.filter(t=>t.id!==old.linkedTxId);
@@ -7228,7 +7253,7 @@ $('#uberForm').addEventListener('submit',e=>{e.preventDefault();const f=new Form
    editingUberId=null;
  }else{
    const u={id:uid(),...base};
-   if(f.get('linkIncome')==='yes'){const txId=uid();u.linkedTxId=txId;state.transactions.push({id:txId,type:'income',amount:Math.max(0,u.payout ?? ((u.gross||0)+(u.extra||0)-(u.insurance||0))),description:'Uber — repasse bruto menos seguro',category:'Renda extra',subcategory:'Uber',expenseKind:'Variável',date:u.date,account:'Uber',payment:'Pix',cardId:'',installments:1,tags:['Uber']})}
+   if(f.get('linkIncome')==='yes'){const txId=uid();u.linkedTxId=txId;state.transactions.push({id:txId,type:'income',amount:Math.max(0,uberPayout(u)),description:'Uber — repasse bruto menos seguro',category:'Renda extra',subcategory:'Uber',expenseKind:'Variável',date:u.date,account:'Uber',payment:'Pix',cardId:'',installments:1,tags:['Uber']})}
    state.uber.push(u);
  }
  resetUberForm();save();go('uber')});
