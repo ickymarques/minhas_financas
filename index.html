@@ -3428,6 +3428,230 @@ html[data-theme="dark"] .payday-row-right span.settled {
 }
 </style>
 
+
+<style id="mf-crm-sidebar-style">
+/* ==========================================================================
+   ABA LATERAL ESTILO CRM BANHO E TOSA DA LU (FLOATING CARD + PILL ATIVO)
+   ========================================================================== */
+@media (min-width: 761px) {
+  body:not(.force-mobile-preview) .app {
+    grid-template-columns: 88px minmax(0, 1fr) !important;
+  }
+  body.sidebar-pinned:not(.force-mobile-preview) .app {
+    grid-template-columns: 274px minmax(0, 1fr) !important;
+  }
+  body:not(.force-mobile-preview) #appSidebar {
+    position: sticky !important;
+    top: 14px !important;
+    height: calc(100vh - 28px) !important;
+    margin: 14px 0 14px 14px !important;
+    border-radius: 26px !important;
+    background: var(--surface, #ffffff) !important;
+    border: 1px solid var(--line, #e2e8f0) !important;
+    box-shadow: 0 16px 40px -12px rgba(15, 23, 42, 0.14), 0 4px 14px rgba(15, 23, 42, 0.05) !important;
+    padding: 18px 12px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
+  }
+  body:not(.force-mobile-preview) #appSidebar:is(:hover, :has(:focus-visible)),
+  body.sidebar-pinned:not(.force-mobile-preview) #appSidebar {
+    width: 260px !important;
+    padding: 18px 14px !important;
+    box-shadow: 0 22px 50px -12px rgba(15, 23, 42, 0.2), 0 6px 18px rgba(15, 23, 42, 0.08) !important;
+  }
+  body:not(.force-mobile-preview) #appSidebar .brand {
+    margin: 0 0 18px 0 !important;
+    padding-bottom: 14px !important;
+    border-bottom: 1px solid var(--line, #e2e8f0) !important;
+    height: auto !important;
+    min-height: 44px !important;
+    gap: 10px !important;
+  }
+  body:not(.force-mobile-preview) #appSidebar .brand-wordmark {
+    font-size: 15px !important;
+    font-weight: 800 !important;
+    letter-spacing: -0.02em !important;
+  }
+  body:not(.force-mobile-preview) #appSidebar .brand-wordmark small {
+    font-size: 10px !important;
+    font-weight: 600 !important;
+    letter-spacing: 0.03em !important;
+    text-transform: uppercase !important;
+    color: var(--muted) !important;
+  }
+  body:not(.force-mobile-preview) #appSidebar .sidebar-pin {
+    top: 22px !important;
+    right: 14px !important;
+    width: 30px !important;
+    height: 30px !important;
+    border-radius: 50% !important;
+    background: var(--surface2, #f1f5f9) !important;
+    border: 1px solid var(--line, #e2e8f0) !important;
+  }
+  body:not(.force-mobile-preview) #sideNav {
+    display: grid !important;
+    gap: 6px !important;
+    flex: 1 1 auto !important;
+    align-content: start !important;
+    overflow-y: auto !important;
+    padding-right: 2px !important;
+  }
+  body:not(.force-mobile-preview) #sideNav button {
+    position: relative !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 12px !important;
+    width: 100% !important;
+    min-height: 46px !important;
+    padding: 8px 10px !important;
+    border-radius: 999px !important;
+    font-size: 13.5px !important;
+    font-weight: 600 !important;
+    color: var(--muted, #475569) !important;
+    background: transparent !important;
+    border: 0 !important;
+    transition: background-color 0.2s ease, color 0.2s ease, transform 0.18s ease, box-shadow 0.2s ease !important;
+  }
+  body:not(.force-mobile-preview) #sideNav button:hover {
+    background: var(--surface2, #f1f5f9) !important;
+    color: var(--text, #0f172a) !important;
+    transform: translateX(2px) !important;
+  }
+  body:not(.force-mobile-preview) #sideNav button::before {
+    display: none !important;
+  }
+  body:not(.force-mobile-preview) #sideNav button .side-icon {
+    width: 34px !important;
+    height: 34px !important;
+    flex: 0 0 34px !important;
+    padding: 7px !important;
+    border-radius: 50% !important;
+    background: var(--surface2, #f1f5f9) !important;
+    color: #475569 !important;
+    transition: background-color 0.2s ease, color 0.2s ease !important;
+  }
+  body:not(.force-mobile-preview) #sideNav button .side-icon.uber-app-icon {
+    padding: 0 !important;
+    width: 24px !important;
+    height: 24px !important;
+    flex: 0 0 24px !important;
+    margin: 5px !important;
+    border-radius: 0 !important;
+    background-color: currentColor !important;
+  }
+  body:not(.force-mobile-preview) #sideNav button.active {
+    background: linear-gradient(135deg, #1d6bf3 0%, #0d53e0 100%) !important;
+    color: #ffffff !important;
+    font-weight: 700 !important;
+    box-shadow: 0 10px 22px -6px rgba(29, 107, 243, 0.5) !important;
+  }
+  body:not(.force-mobile-preview) #sideNav button.active .side-icon {
+    background: rgba(255, 255, 255, 0.2) !important;
+    color: #ffffff !important;
+  }
+  body:not(.force-mobile-preview) #sideNav button.active::after {
+    content: '›';
+    margin-left: auto;
+    font-size: 18px;
+    font-weight: 400;
+    line-height: 1;
+    opacity: 0;
+    transition: opacity 0.15s ease;
+  }
+  body:not(.force-mobile-preview) #appSidebar:is(:hover, :has(:focus-visible)) #sideNav button.active::after,
+  body.sidebar-pinned:not(.force-mobile-preview) #sideNav button.active::after {
+    opacity: 0.92;
+  }
+  body:not(.force-mobile-preview) #appSidebar .aside-bottom {
+    position: static !important;
+    margin-top: 12px !important;
+    padding-top: 12px !important;
+    border-top: 1px solid var(--line, #e2e8f0) !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+    font-size: 11.5px !important;
+    color: var(--muted) !important;
+  }
+  body:not(.force-mobile-preview) #appSidebar .aside-bottom br {
+    display: none !important;
+  }
+  body:not(.force-mobile-preview) #appSidebar #cloudEmail {
+    display: none !important;
+  }
+  body:not(.force-mobile-preview) #appSidebar #cloudText {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 5px !important;
+    padding: 4px 10px !important;
+    border-radius: 999px !important;
+    background: rgba(16, 185, 129, 0.12) !important;
+    border: 1px solid rgba(16, 185, 129, 0.28) !important;
+    color: var(--good, #059669) !important;
+    font-size: 11px !important;
+    font-weight: 700 !important;
+  }
+}
+
+/* Dark mode */
+html[data-theme="dark"] #appSidebar {
+  background: var(--surface, #131c2e) !important;
+  border-color: var(--line, #28364f) !important;
+}
+html[data-theme="dark"] #sideNav button .side-icon {
+  background: var(--surface2, #1c283e) !important;
+  color: #cbd5e1 !important;
+}
+html[data-theme="dark"] #sideNav button.active {
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%) !important;
+  color: #ffffff !important;
+}
+html[data-theme="dark"] #sideNav button.active .side-icon {
+  background: rgba(255, 255, 255, 0.22) !important;
+  color: #ffffff !important;
+}
+
+/* Mobile Drawer no mesmo estilo */
+@media (max-width: 760px) {
+  body.menu-open #appSidebar {
+    margin: 10px !important;
+    height: calc(100dvh - 20px) !important;
+    border-radius: 26px !important;
+    border: 1px solid var(--line, #e2e8f0) !important;
+    box-shadow: 0 22px 54px rgba(15, 23, 42, 0.28) !important;
+  }
+  #sideNav button {
+    border-radius: 999px !important;
+    padding: 8px 12px !important;
+    min-height: 48px !important;
+  }
+  #sideNav button .side-icon {
+    width: 34px !important;
+    height: 34px !important;
+    padding: 7px !important;
+    border-radius: 50% !important;
+    background: var(--surface2, #f1f5f9) !important;
+  }
+  #sideNav button.active {
+    background: linear-gradient(135deg, #1d6bf3 0%, #0d53e0 100%) !important;
+    color: #ffffff !important;
+    box-shadow: 0 8px 20px -6px rgba(29, 107, 243, 0.5) !important;
+  }
+  #sideNav button.active .side-icon {
+    background: rgba(255, 255, 255, 0.22) !important;
+    color: #ffffff !important;
+  }
+  #sideNav button.active::after {
+    content: '›';
+    margin-left: auto;
+    font-size: 18px;
+    line-height: 1;
+  }
+}
+</style>
+
 </head>
 <body>
 <svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden"><symbol id="uberFrontIcon" viewBox="0 0 48 48">
