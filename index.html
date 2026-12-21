@@ -6990,6 +6990,7 @@ function renderUber(){
 
 window.editUber=id=>{
  const u=state.uber.find(x=>x.id===id); if(!u)return;
+ if(typeof go==='function'&&!$('#uber')?.classList.contains('active'))go('uber');
  editingUberId=id;
  const f=$('#uberForm');
  f.elements.date.value=u.date||today();
@@ -7124,7 +7125,27 @@ $('#retryInvestmentCdi').onclick=()=>refreshCdiRate(true);
 refreshCdiRate();
 
 function openTx(type='expense'){editingTxId=null;$('#txForm').reset();$('#txForm [name=type]').value=type;populateTxTaxonomy();$('#txDialogTitle').textContent=type==='income'?'Nova entrada':'Nova despesa';$('#txForm [name=date]').value=today();$('#txIsInstallment').checked=false;if($('#txIsSplit'))$('#txIsSplit').checked=false;txSplitParts=[];$('#txPayLater').checked=false;if($('#txPayOnPayday'))$('#txPayOnPayday').checked=false;$('#txForm [name=paymentDate]').value='';$('#txForm [name=installments]').value=2;$('#txForm [name=paidInstallments]').value=0;updateInstallmentFields();updateSplitFields();updatePayLaterFields();$('#txDialog').showModal();txDialogSnapshot=captureTxFormSnapshot()}
-window.editTx=id=>{const t=state.transactions.find(x=>x.id===id);if(!t)return;editingTxId=id;const f=$('#txForm');f.reset();f.elements.type.value=t.type;populateTxTaxonomy();$('#txDialogTitle').textContent=t.type==='income'?'Editar entrada':'Editar despesa';f.elements.amount.value=t.amount;f.elements.description.value=t.description||'';f.elements.establishment.value=t.establishment||'';f.elements.category.value=t.category||(t.type==='income'?INCOME_CATEGORIES[0]:Object.keys(CATS)[0]);updateTxSubcategories();if(t.type!=='income'){f.elements.subcategory.value=t.subcategory||'';f.elements.expenseKind.value=t.expenseKind||'Variável'}fillTransactionPaymentFields(t);f.elements.date.value=t.date;f.elements.isInstallment.checked=(t.installmentTotal||1)>1;if(f.elements.isSplit)f.elements.isSplit.checked=false;txSplitParts=[];updateSplitFields();f.elements.payLater.checked=MFReminders.pending(t)||!!t.payOnPayday;if(f.elements.payOnPayday)f.elements.payOnPayday.checked=!!t.payOnPayday;f.elements.paymentDate.value=t.paymentDate||'';if((t.payLater||t.payOnPayday)&&t.purchaseDate)f.elements.date.value=t.purchaseDate;f.elements.installments.value=t.installmentTotal||2;f.elements.paidInstallments.value=t.installmentPaid||0;updateInstallmentFields();updatePayLaterFields();f.elements.isInstallment.disabled=true;f.elements.installments.disabled=true;f.elements.paidInstallments.disabled=true;f.elements.tags.value=(t.tags||[]).join(', ');populateTxLoanLinks(t);$('#txDialog').showModal();txDialogSnapshot=captureTxFormSnapshot()};
+function isUberLinkedTransaction(t){
+ if(!t||t.type!=='income')return null;
+ const uberList=Array.isArray(state.uber)?state.uber:[];
+ const byLink=uberList.find(u=>u.linkedTxId===t.id);
+ if(byLink)return byLink;
+ const isUberTx=(String(t.account||'').toLowerCase()==='uber')
+  ||(Array.isArray(t.tags)&&t.tags.some(g=>String(g).toLowerCase()==='uber'))
+  ||/^uber\s*[—–-]/i.test(String(t.description||''));
+ if(!isUberTx)return null;
+ return uberList.find(u=>u.date===t.date&&(Math.abs(uberPayout(u)-(Number(t.amount)||0))<0.02))||null;
+}
+window.editTx=id=>{const __tx=state.transactions.find(x=>x.id===id);
+ if(__tx&&__tx.type==='income'){
+  const __uberMatch=isUberLinkedTransaction(__tx);
+  if(__uberMatch&&typeof window.editUber==='function'){
+   go('uber');
+   window.editUber(__uberMatch.id);
+   return;
+  }
+ }
+ const t=state.transactions.find(x=>x.id===id);if(!t)return;editingTxId=id;const f=$('#txForm');f.reset();f.elements.type.value=t.type;populateTxTaxonomy();$('#txDialogTitle').textContent=t.type==='income'?'Editar entrada':'Editar despesa';f.elements.amount.value=t.amount;f.elements.description.value=t.description||'';f.elements.establishment.value=t.establishment||'';f.elements.category.value=t.category||(t.type==='income'?INCOME_CATEGORIES[0]:Object.keys(CATS)[0]);updateTxSubcategories();if(t.type!=='income'){f.elements.subcategory.value=t.subcategory||'';f.elements.expenseKind.value=t.expenseKind||'Variável'}fillTransactionPaymentFields(t);f.elements.date.value=t.date;f.elements.isInstallment.checked=(t.installmentTotal||1)>1;if(f.elements.isSplit)f.elements.isSplit.checked=false;txSplitParts=[];updateSplitFields();f.elements.payLater.checked=MFReminders.pending(t)||!!t.payOnPayday;if(f.elements.payOnPayday)f.elements.payOnPayday.checked=!!t.payOnPayday;f.elements.paymentDate.value=t.paymentDate||'';if((t.payLater||t.payOnPayday)&&t.purchaseDate)f.elements.date.value=t.purchaseDate;f.elements.installments.value=t.installmentTotal||2;f.elements.paidInstallments.value=t.installmentPaid||0;updateInstallmentFields();updatePayLaterFields();f.elements.isInstallment.disabled=true;f.elements.installments.disabled=true;f.elements.paidInstallments.disabled=true;f.elements.tags.value=(t.tags||[]).join(', ');populateTxLoanLinks(t);$('#txDialog').showModal();txDialogSnapshot=captureTxFormSnapshot()};
 let txDialogAllowClose=false;
 let txDialogSnapshot='';
 function captureTxFormSnapshot(){
