@@ -1049,12 +1049,23 @@ html[data-theme="dark"] .projection-flow-track{background:#34465e}
   justify-content: space-between;
   align-items: center;
   flex-wrap: wrap;
-  gap: 12px;
-  padding: 16px 18px;
+  gap: 16px;
+  padding: 18px 22px;
   border: 1px solid var(--line);
-  border-radius: 16px;
-  background: var(--surface);
+  border-radius: 20px;
+  background: linear-gradient(135deg, var(--surface) 0%, color-mix(in srgb, var(--surface2) 45%, var(--surface)) 100%);
   box-shadow: var(--shadow);
+}
+@media (max-width: 680px) {
+  .cat-manager-top {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 16px;
+    gap: 14px;
+  }
+  .cat-manager-actions {
+    justify-content: space-between;
+  }
 }
 .cat-manager-title-block {
   display: flex;
@@ -1084,30 +1095,6 @@ html[data-theme="dark"] .projection-flow-track{background:#34465e}
   margin: 3px 0 0;
   font-size: 12px;
   color: var(--muted);
-}
-
-.cat-guide-callout {
-  flex: 1 1 360px;
-  padding: 10px 14px;
-  border-radius: 12px;
-  background: var(--surface2);
-  border: 1px solid var(--line);
-  border-left: 3.5px solid var(--soft-blue, #2563eb);
-  font-size: 11.5px;
-  line-height: 1.45;
-  color: var(--muted);
-}
-.cat-guide-callout strong {
-  display: block;
-  font-size: 12px;
-  color: var(--text);
-  margin-bottom: 2px;
-}
-.cat-guide-callout p {
-  margin: 0;
-}
-.cat-guide-callout b {
-  color: var(--text);
 }
 
 .cat-manager-actions {
@@ -6171,10 +6158,6 @@ function renderCategorizationManager(){
       <h3>Categorização ativa</h3>
       <p>${totalCatCount} categorias e ${totalSubCount} subcategorias em ${isExpense ? 'Saídas (Despesas)' : 'Entradas (Receitas)'}</p>
      </div>
-    </div>
-    <div class="cat-guide-callout" role="note">
-     <strong>Como funcionam Categorias e Subcategorias</strong>
-     <p>A <b>categoria</b> é o grande grupo que organiza o tipo de gasto ou entrada (ex.: <b>Moradia</b>, <b>Carro</b>, <b>Alimentação</b>, <b>Serviços</b>, <b>Financeiro</b>, <b>Crédito</b>, <b>Salário</b>, <b>Renda extra</b>), e a <b>subcategoria</b> detalha o item específico dentro dele (ex.: <b>Condomínio 🔒</b>, <b>Combustível ⛽</b>, <b>Supermercado 🛒</b>, <b>Assinaturas 🔗</b>, <b>Empréstimos 💰</b>, <b>Pix crédito 📲</b>).</p>
     </div>
     <div class="cat-manager-actions">
      <div class="cat-scope-switch" role="group" aria-label="Tipo de categorização">
