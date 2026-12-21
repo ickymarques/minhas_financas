@@ -5049,6 +5049,43 @@ function mfAnimateNumbers(){
 
 
 
+window.confirmPaydayTx=id=>{
+ const t=state.transactions.find(x=>x.id===id);
+ if(!t)return;
+ const paidOn=today();
+ Object.assign(t,{
+  settlementStatus:'settled',
+  paid:true,
+  received:true,
+  paidAt:paidOn,
+  paymentDate:t.paymentDate||paidOn,
+  payLater:false,
+  payOnPayday:false
+ });
+ save();
+ showToast(`Pagamento confirmado: ${t.description} (${fmt(t.amount)}).`);
+};
+
+window.confirmAllPaydayMonth=(targetMonth,ids)=>{
+ const idSet=new Set(Array.isArray(ids)?ids:[]);
+ const targets=state.transactions.filter(t=>idSet.has(t.id)&&MFReminders.pending(t));
+ if(!targets.length)return;
+ const paidOn=today();
+ targets.forEach(t=>{
+  Object.assign(t,{
+   settlementStatus:'settled',
+   paid:true,
+   received:true,
+   paidAt:paidOn,
+   paymentDate:t.paymentDate||paidOn,
+   payLater:false,
+   payOnPayday:false
+  });
+ });
+ save();
+ showToast(`${targets.length} pagamento${targets.length===1?'':'s'} confirmado${targets.length===1?'':'s'}!`);
+};
+
 function renderPayOnPaydayDashboard(targetMonth){
  const card=$('#payOnPaydayDashboardCard');
  if(!card)return;
@@ -5088,7 +5125,9 @@ function renderPayOnPaydayDashboard(targetMonth){
  const total=items.reduce((s,t)=>s+(+t.amount||0),0);
  const paydayTotal=items.filter(t=>t.payOnPayday).reduce((s,t)=>s+(+t.amount||0),0);
  const deferredOnlyTotal=items.filter(t=>!t.payOnPayday).reduce((s,t)=>s+(+t.amount||0),0);
- const pendingTotal=items.filter(t=>MFReminders.pending(t)).reduce((s,t)=>s+(+t.amount||0),0);
+ const pendingItems=items.filter(t=>MFReminders.pending(t));
+ const pendingTotal=pendingItems.reduce((s,t)=>s+(+t.amount||0),0);
+ const pendingIdsJson=esc(JSON.stringify(pendingItems.map(x=>x.id)));
 
  card.innerHTML=`
   <div class="payday-header">
@@ -5096,9 +5135,12 @@ function renderPayOnPaydayDashboard(targetMonth){
     <h2>💼 Extrato: Pagar no pagamento & Pagar depois</h2>
     <p>Compras para pagar no 5º dia útil (<strong>${formattedDefaultPayday}</strong>) ou em datas agendadas.</p>
    </div>
-   <div class="payday-total-pill">
-    <span>Total do extrato (${items.length})</span>
-    <strong>${fmt(total)}</strong>
+   <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+    ${pendingItems.length>1?`<button type="button" class="btn primary" style="min-height:36px;padding:7px 12px;font-size:12px" onclick="confirmAllPaydayMonth('${esc(cm)}',${pendingIdsJson})">✓ Confirmar todos (${pendingItems.length})</button>`:''}
+    <div class="payday-total-pill">
+     <span>Total do extrato (${items.length})</span>
+     <strong>${fmt(total)}</strong>
+    </div>
    </div>
   </div>
   ${(paydayTotal>0&&deferredOnlyTotal>0)?`
@@ -5113,22 +5155,25 @@ function renderPayOnPaydayDashboard(targetMonth){
     const payDate=(t.paymentDate||t.date)?new Date((t.paymentDate||t.date)+'T12:00:00').toLocaleDateString('pt-BR'):formattedDefaultPayday;
     const modeTag=t.payOnPayday?'💼 No pagamento':'🗓️ Pagar depois';
     const sub=[modeTag,t.establishment,t.payment,t.installmentLabel].filter(Boolean).join(' · ');
-    return `<div class="payday-row" style="cursor:pointer" onclick="editTx('${esc(t.id)}')" title="Clique para ver ou editar este lançamento">
-     <div class="payday-row-left">
+    return `<div class="payday-row">
+     <div class="payday-row-left" style="cursor:pointer" onclick="editTx('${esc(t.id)}')" title="Clique para ver ou editar este lançamento">
       <div class="payday-row-icon" aria-hidden="true">${esc(txIcon(t))}</div>
       <div class="payday-row-info">
        <strong>${esc(t.description)}</strong>
        <small>Compra: ${buyDate} → Pagar em: <b>${payDate}</b> · ${esc(sub)}</small>
       </div>
      </div>
-     <div class="payday-row-right">
+     <div class="payday-row-right" style="display:flex;flex-direction:column;align-items:flex-end;gap:5px">
       <strong>− ${fmt(t.amount)}</strong>
-      <span class="${isPending?'pending':'settled'}">${isPending?'Aguardando pagamento':'Pago'}</span>
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end">
+       <span class="${isPending?'pending':'settled'}">${isPending?'Aguardando pagamento':'Pago'}</span>
+       ${isPending?`<button type="button" class="btn primary" style="min-height:28px;padding:3px 9px;font-size:11px;border-radius:8px" onclick="event.stopPropagation();confirmPaydayTx('${esc(t.id)}')">✓ Confirmar</button>`:''}
+      </div>
      </div>
     </div>`;
    }).join('')}
   </div>
-  ${pendingTotal>0?`<p class="note" style="margin:10px 0 0;font-size:11px">💡 Restam <strong>${fmt(pendingTotal)}</strong> pendentes de baixa financeira. Clique em qualquer item acima para editar ou dar baixa.</p>`:''}
+  ${pendingTotal>0?`<p class="note" style="margin:10px 0 0;font-size:11px">💡 Restam <strong>${fmt(pendingTotal)}</strong> pendentes de baixa financeira. Use <strong>Confirmar</strong> no item para dar baixa direto ou clique na compra para editar.</p>`:''}
  `;
 }
 
