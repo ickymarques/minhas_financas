@@ -3433,7 +3433,7 @@ html[data-theme="dark"] .payday-row-right span.settled {
 
 <style id="mf-crm-sidebar-style">
 /* ==========================================================================
-   ABA LATERAL REFORMULADA — SEM BARRA INFERIOR, FOTO DE PERFIL & ALINHAMENTO
+   ABA LATERAL REMODELADA — GRADE ESTÁVEL, ÍCONES NÍTIDOS & SEM VAZAMENTO
    ========================================================================== */
 .topbar-hover-trigger {
   display: inline-flex;
@@ -3511,7 +3511,7 @@ html[data-theme="dark"] .payday-row-right span.settled {
     top: 14px !important;
     left: 14px !important;
     bottom: 14px !important;
-    width: 280px !important;
+    width: 288px !important;
     height: calc(100dvh - 28px) !important;
     margin: 0 !important;
     border-radius: 26px !important;
@@ -3522,7 +3522,6 @@ html[data-theme="dark"] .payday-row-right span.settled {
     display: flex !important;
     flex-direction: column !important;
     overflow: hidden !important;
-    overflow-x: hidden !important;
     z-index: 120 !important;
     transform: translateX(calc(-100% - 28px)) !important;
     opacity: 0 !important;
@@ -3542,11 +3541,11 @@ html[data-theme="dark"] .payday-row-right span.settled {
   body:not(.force-mobile-preview) #appSidebar .brand {
     display: flex !important;
     align-items: center !important;
-    gap: 12px !important;
+    gap: 11px !important;
     margin: 0 0 14px 0 !important;
-    padding: 0 40px 14px 0 !important;
+    padding: 0 42px 14px 0 !important;
     border-bottom: 1px solid var(--line, #e2e8f0) !important;
-    min-height: 52px !important;
+    min-height: 54px !important;
     width: 100% !important;
     box-sizing: border-box !important;
   }
@@ -3561,21 +3560,23 @@ html[data-theme="dark"] .payday-row-right span.settled {
     font-size: 15px !important;
     font-weight: 800 !important;
     line-height: 1.2 !important;
-    white-space: nowrap !important;
-    overflow: hidden !important;
-    text-overflow: ellipsis !important;
+    min-width: 0 !important;
+    flex: 1 1 auto !important;
   }
   body:not(.force-mobile-preview) #appSidebar .brand-wordmark small {
     display: block !important;
-    font-size: 10.5px !important;
+    font-size: 10px !important;
     color: var(--muted) !important;
     margin-top: 2px !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
   }
   body:not(.force-mobile-preview) #appSidebar .sidebar-pin {
     display: grid !important;
     place-items: center !important;
     position: absolute !important;
-    top: 22px !important;
+    top: 23px !important;
     right: 14px !important;
     width: 32px !important;
     height: 32px !important;
@@ -3584,6 +3585,7 @@ html[data-theme="dark"] .payday-row-right span.settled {
   }
   body:not(.force-mobile-preview) #sideNav {
     display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
     gap: 6px !important;
     flex: 1 1 auto !important;
     align-content: start !important;
@@ -3600,16 +3602,25 @@ html[data-theme="dark"] .payday-row-right span.settled {
     align-items: center !important;
     gap: 12px !important;
     width: 100% !important;
+    max-width: 100% !important;
     min-height: 46px !important;
     padding: 8px 12px !important;
-    border-radius: 999px !important;
+    border-radius: 14px !important;
     font-size: 13.5px !important;
     font-weight: 600 !important;
-    color: var(--muted, #475569) !important;
+    color: var(--text, #1e293b) !important;
     background: transparent !important;
     border: 0 !important;
     box-sizing: border-box !important;
+    transform: none !important;
     white-space: nowrap !important;
+  }
+  body:not(.force-mobile-preview) #sideNav button:hover {
+    background: var(--surface2, #f1f5f9) !important;
+    transform: none !important;
+  }
+  body:not(.force-mobile-preview) #sideNav button::before {
+    display: none !important;
   }
   body:not(.force-mobile-preview) #sideNav button span {
     opacity: 1 !important;
@@ -3623,7 +3634,10 @@ html[data-theme="dark"] .payday-row-right span.settled {
     padding: 7px !important;
     border-radius: 50% !important;
     background: var(--surface2, #f1f5f9) !important;
-    color: #475569 !important;
+    color: #334155 !important;
+    stroke: currentColor !important;
+    fill: none !important;
+    opacity: 1 !important;
   }
   body:not(.force-mobile-preview) #sideNav button.active {
     background: linear-gradient(135deg, #1d6bf3 0%, #0d53e0 100%) !important;
@@ -3734,7 +3748,7 @@ html[data-theme="dark"] .payday-row-right span.settled {
       <button data-view="cards"><svg class="side-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18"/><path d="M7 15h3"/></svg><span>Cartões</span></button>
       <button data-view="budget"><svg class="side-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 7v10"/><path d="M15 9.5c-.7-.8-1.7-1.2-3-1.2-1.7 0-3 .9-3 2s1.3 1.8 3 2 3 .9 3 2-1.3 2-3 2c-1.3 0-2.4-.4-3.1-1.2"/></svg><span>Orçamento</span></button>
       <button data-view="projection"><svg class="side-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18 10 12l4 3 6-8"/><path d="M15 7h5v5"/></svg><span>Projeção</span></button>
-      <button data-view="uber"><span class="side-icon uber-app-icon" aria-hidden="true"></span><span>Uber</span></button>
+      <button data-view="uber"><svg class="side-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l1.5-4.5A2 2 0 0 1 8.4 7h7.2a2 2 0 0 1 1.9 1.5L19 13"/><rect x="3" y="13" width="18" height="6" rx="2"/><circle cx="7.5" cy="16" r="1.2"/><circle cx="16.5" cy="16" r="1.2"/></svg><span>Uber</span></button>
       <button data-view="settings"><svg class="side-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-2.8 2.8-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6V21h-4v-.1a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1L4.2 17l.1-.1a1.7 1.7 0 0 0 .3-1.9A1.7 1.7 0 0 0 3 14H3v-4h.1a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9L4.2 7 7 4.2l.1.1a1.7 1.7 0 0 0 1.9.3A1.7 1.7 0 0 0 10 3h4a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1L19.8 7l-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.6 1h.1v4H21a1.7 1.7 0 0 0-1.6 1Z"/></svg><span>Configurações</span></button>
       <button data-view="admin" id="adminNav" hidden><svg class="side-icon" viewBox="0 0 24 24" style="fill:currentColor;stroke:none" aria-hidden="true"><circle cx="12" cy="6.5" r="4.5"/><path d="M12 12c-5.2 0-8.8 2.8-8.8 6.4v2c2.4 1.8 5.5 2.7 8.8 2.7s6.4-.9 8.8-2.7v-2C20.8 14.8 17.2 12 12 12Z"/></svg><span>Administrador</span></button>
     </div>
