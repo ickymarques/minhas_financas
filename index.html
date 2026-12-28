@@ -3763,6 +3763,91 @@ html[data-theme="dark"] .payday-row-right span.settled {
   }
 }
 </style>
+<style id="mf-mobile-topbar-fix">
+/* ==========================================================================
+   CORREÇÃO DO TOPBAR & ESPAÇAMENTO NO MOBILE (SEM DUPLICAR AVATAR/TEXTO)
+   ========================================================================== */
+@media (max-width: 760px) {
+  .topbar {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+    padding: calc(10px + env(safe-area-inset-top)) 12px 10px !important;
+    min-height: 62px !important;
+  }
+  .topbar-hover-trigger {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    padding: 0 !important;
+    min-width: 0 !important;
+    flex: 1 1 auto !important;
+    box-shadow: none !important;
+    background: transparent !important;
+  }
+  .topbar-hover-trigger .topbar-photo-avatar {
+    display: none !important;
+  }
+  .topbar-identity {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 0 !important;
+    min-width: 0 !important;
+  }
+  .topbar-app-row {
+    display: flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    flex-wrap: nowrap !important;
+    min-width: 0 !important;
+  }
+  .topbar-app-brand {
+    font-size: 15px !important;
+    font-weight: 800 !important;
+    letter-spacing: -0.02em !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+  .topbar-view-sep,
+  .topbar-identity h1,
+  .topbar-identity p {
+    display: none !important;
+  }
+  .topbar .mobile-avatar {
+    display: grid !important;
+    width: 36px !important;
+    height: 36px !important;
+    flex: 0 0 36px !important;
+    font-size: 12px !important;
+  }
+  .topbar .actions {
+    flex: 0 0 auto !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+  }
+  .dashboard-month-picker {
+    max-width: 92px !important;
+    height: 34px !important;
+  }
+  .dashboard-month-picker select {
+    max-width: 88px !important;
+    font-size: 11.5px !important;
+    padding: 4px 18px 4px 8px !important;
+  }
+  .notification-button {
+    width: 36px !important;
+    height: 36px !important;
+    flex: 0 0 36px !important;
+    border-radius: 12px !important;
+  }
+  body main {
+    padding-top: calc(82px + env(safe-area-inset-top)) !important;
+  }
+}
+</style>
 </head>
 <body>
 <svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden"><symbol id="uberFrontIcon" viewBox="0 0 48 48">
