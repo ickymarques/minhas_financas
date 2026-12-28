@@ -3676,6 +3676,93 @@ html[data-theme="dark"] .payday-row-right span.settled {
 }
 </style>
 
+<style id="mf-profile-avatar-buttons-fix">
+/* ==========================================================================
+   REMODELAÇÃO DO BLOCO DE BOTÕES DE AVATAR (DESKTOP & MOBILE)
+   ========================================================================== */
+#settings .profile-settings-grid {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) !important;
+  gap: 20px 28px !important;
+  align-items: center !important;
+  margin-top: 16px !important;
+}
+
+#settings .profile-avatar-editor {
+  display: grid !important;
+  grid-template-columns: 78px minmax(0, 1fr) !important;
+  align-items: center !important;
+  gap: 14px 16px !important;
+  padding: 14px 16px !important;
+  border: 1px solid var(--line) !important;
+  border-radius: 18px !important;
+  background: var(--surface2) !important;
+}
+
+#settings .profile-avatar-preview {
+  grid-column: 1 !important;
+  grid-row: 1 / -1 !important;
+  width: 78px !important;
+  height: 78px !important;
+  border-radius: 50% !important;
+  border: 2px solid var(--line) !important;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.12) !important;
+  flex-shrink: 0 !important;
+}
+
+#settings .profile-avatar-actions {
+  grid-column: 2 !important;
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+  width: 100% !important;
+}
+
+#settings .profile-avatar-actions .btn {
+  width: 100% !important;
+  min-height: 40px !important;
+  height: 40px !important;
+  padding: 0 12px !important;
+  border-radius: 11px !important;
+  font-size: 12.5px !important;
+  font-weight: 700 !important;
+  justify-content: center !important;
+  align-items: center !important;
+  white-space: nowrap !important;
+  box-shadow: none !important;
+}
+
+#settings .profile-avatar-actions #removeProfileAvatar {
+  grid-column: 1 / -1 !important;
+  min-height: 36px !important;
+  height: 36px !important;
+  font-size: 12px !important;
+}
+
+@media (max-width: 760px) {
+  #settings .profile-settings-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 18px !important;
+  }
+  #settings .profile-avatar-editor {
+    grid-template-columns: 68px minmax(0, 1fr) !important;
+    padding: 12px !important;
+    gap: 12px !important;
+  }
+  #settings .profile-avatar-preview {
+    width: 68px !important;
+    height: 68px !important;
+  }
+  #settings .profile-avatar-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+  #settings .profile-avatar-actions .btn {
+    padding: 0 10px !important;
+    font-size: 12px !important;
+  }
+}
+</style>
 </head>
 <body>
 <svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden"><symbol id="uberFrontIcon" viewBox="0 0 48 48">
@@ -3952,7 +4039,7 @@ html[data-theme="dark"] .payday-row-right span.settled {
       <div class="card section profile-settings">
         <div class="section-head"><div><h2>Seu perfil</h2><p class="note" style="margin:5px 0 0">Personalize como você aparece no Meu Financeiro.</p></div></div>
         <div class="profile-settings-grid">
-          <div class="profile-avatar-editor"><button type="button" class="profile-avatar-preview" id="profileAvatarPreview" aria-label="Escolher avatar">MF</button><input id="profileAvatarFile" type="file" accept="image/*" hidden><button class="btn primary" type="button" id="choosePresetAvatar">Escolher avatar</button><button class="btn" type="button" id="chooseProfileAvatar">Enviar foto</button><button class="btn danger" type="button" id="removeProfileAvatar">Remover</button></div>
+          <div class="profile-avatar-editor"><button type="button" class="profile-avatar-preview" id="profileAvatarPreview" aria-label="Escolher avatar">MF</button><input id="profileAvatarFile" type="file" accept="image/*" hidden><div class="profile-avatar-actions"><button class="btn primary" type="button" id="choosePresetAvatar">Escolher avatar</button><button class="btn" type="button" id="chooseProfileAvatar">Enviar foto</button><button class="btn danger" type="button" id="removeProfileAvatar">Remover</button></div></div>
           <div class="field"><label>Como você gostaria de ser chamado?</label><input id="profileDisplayName" maxlength="40" placeholder="Ex.: Icky"><p class="note">Este nome será usado na saudação da página inicial.</p><button class="btn primary" type="button" id="saveProfile">Salvar perfil</button></div>
         </div>
         <div class="profile-admin-entry" id="adminProfileEntry" hidden><button class="btn" type="button" data-go="admin"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="6.5" r="4.5"/><path d="M12 12c-5.2 0-8.8 2.8-8.8 6.4v2c2.4 1.8 5.5 2.7 8.8 2.7s6.4-.9 8.8-2.7v-2C20.8 14.8 17.2 12 12 12Z"/></svg>Administrador<span aria-hidden="true">›</span></button></div>
