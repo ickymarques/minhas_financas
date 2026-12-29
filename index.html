@@ -3850,14 +3850,14 @@ html[data-theme="dark"] .payday-row-right span.settled {
 </style>
 <style id="mf-tx-dialog-redesign">
 /* ==========================================================================
-   REMODELAÇÃO DO MODAL DE LANÇAMENTOS (#txDialog) — AMPLO, CLARO & INTUITIVO
+   REMODELAÇÃO COMPACTA DO MODAL DE LANÇAMENTOS (#txDialog)
    ========================================================================== */
 #txDialog {
-  width: min(1040px, calc(100vw - 32px)) !important;
-  max-width: 1040px !important;
-  max-height: min(92dvh, 960px) !important;
+  width: min(820px, calc(100vw - 28px)) !important;
+  max-width: 820px !important;
+  max-height: min(90dvh, 860px) !important;
   padding: 0 !important;
-  border-radius: 24px !important;
+  border-radius: 22px !important;
   border: 1px solid var(--line) !important;
   background: var(--surface) !important;
   color: var(--text) !important;
@@ -3876,41 +3876,87 @@ html[data-theme="dark"] .payday-row-right span.settled {
   top: 0 !important;
   z-index: 5 !important;
   margin: 0 !important;
-  padding: 20px 26px 16px !important;
-  font-size: 20px !important;
+  padding: 16px 22px 14px !important;
+  font-size: 18px !important;
   font-weight: 800 !important;
   background: var(--surface) !important;
   border-bottom: 1px solid var(--line) !important;
 }
 
 #txDialog .form-grid {
-  padding: 20px 26px !important;
+  padding: 16px 22px !important;
   overflow-y: auto !important;
-  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-  gap: 14px 16px !important;
+  grid-template-columns: repeat(12, minmax(0, 1fr)) !important;
+  gap: 10px 12px !important;
   align-content: start !important;
 }
 
-#txDialog .field input,
-#txDialog .field select {
-  min-height: 44px !important;
-  border-radius: 12px !important;
+/* Linha 1: Tipo (3), Valor (3), Data (3), Tipo do gasto (3) */
+#txDialog .form-grid > .field:has([name="type"]) { grid-column: span 3 !important; }
+#txDialog .form-grid > .field:has([name="amount"]) { grid-column: span 3 !important; }
+#txDialog .form-grid > .field:has([name="date"]) { grid-column: span 3 !important; }
+#txDialog .form-grid > .field:has([name="expenseKind"]) { grid-column: span 3 !important; }
+
+/* Linha 2: Descrição (6), Estabelecimento (6) */
+#txDialog .form-grid > .field:has([name="description"]) { grid-column: span 6 !important; }
+#txDialog .form-grid > .field:has([name="establishment"]) { grid-column: span 6 !important; }
+
+/* Linha 3: Categoria (6), Subcategoria (6) */
+#txDialog .form-grid > .field:has([name="category"]) { grid-column: span 6 !important; }
+#txDialog .form-grid > .field:has([name="subcategory"]) { grid-column: span 6 !important; }
+
+/* Linha 4: Banco + Meio de pagamento (12) */
+#txDialog .tx-payment-row {
+  grid-column: span 12 !important;
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 10px 12px !important;
+}
+
+/* Toggles compactos em grade de 2 colunas */
+#txDialog #splitToggleField,
+#txDialog #installmentToggleField,
+#txDialog .form-grid > .field:has(#txPayLater),
+#txDialog #payOnPaydayField {
+  grid-column: span 6 !important;
 }
 
 #txDialog .installment-toggle {
-  padding: 12px 16px !important;
-  border-radius: 14px !important;
+  padding: 10px 13px !important;
+  border-radius: 12px !important;
+  gap: 12px !important;
+}
+#txDialog .installment-toggle strong { font-size: 12.5px !important; }
+#txDialog .installment-toggle small { font-size: 10.5px !important; margin-top: 2px !important; }
+
+/* Campos condicionais de parcelamento / pagar depois / tags */
+#txDialog .pay-later-fields:not(#payOnPaydayField),
+#txDialog .installment-fields,
+#txDialog .form-grid > .field:has([name="tags"]) {
+  grid-column: span 6 !important;
+}
+
+#txDialog .field { gap: 4px !important; }
+#txDialog .field label { font-size: 11.5px !important; }
+#txDialog .field input,
+#txDialog .field select {
+  min-height: 40px !important;
+  height: 40px !important;
+  padding: 8px 11px !important;
+  border-radius: 11px !important;
+  font-size: 13.5px !important;
 }
 
 #txDialog #splitContainer {
-  padding: 16px !important;
-  border-radius: 16px !important;
+  grid-column: span 12 !important;
+  padding: 12px 14px !important;
+  border-radius: 14px !important;
 }
 
 #txDialog #splitPartsList {
   display: grid !important;
   grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-  gap: 12px !important;
+  gap: 10px !important;
 }
 
 #txDialog .modal-actions {
@@ -3918,36 +3964,34 @@ html[data-theme="dark"] .payday-row-right span.settled {
   bottom: 0 !important;
   z-index: 5 !important;
   margin: 0 !important;
-  padding: 14px 26px !important;
+  padding: 12px 22px !important;
   background: var(--surface) !important;
   border-top: 1px solid var(--line) !important;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 760px) {
   #txDialog {
-    width: calc(100vw - 18px) !important;
-    max-height: 94dvh !important;
+    width: calc(100vw - 16px) !important;
+    max-height: 92dvh !important;
   }
-  #txDialog .form-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    padding: 16px 18px !important;
-  }
-  #txDialog #splitPartsList {
-    grid-template-columns: 1fr !important;
-  }
-}
-
-@media (max-width: 600px) {
   #txDialog .form-grid {
     grid-template-columns: 1fr !important;
     padding: 14px 16px !important;
   }
-  #txDialog #txDialogTitle {
-    padding: 16px 18px 14px !important;
-    font-size: 18px !important;
+  #txDialog .form-grid > .field,
+  #txDialog .tx-payment-row,
+  #txDialog #splitToggleField,
+  #txDialog #installmentToggleField,
+  #txDialog .form-grid > .field:has(#txPayLater),
+  #txDialog #payOnPaydayField,
+  #txDialog .pay-later-fields:not(#payOnPaydayField),
+  #txDialog .installment-fields,
+  #txDialog #splitContainer {
+    grid-column: 1 / -1 !important;
   }
-  #txDialog .modal-actions {
-    padding: 12px 16px !important;
+  #txDialog .tx-payment-row,
+  #txDialog #splitPartsList {
+    grid-template-columns: 1fr !important;
   }
 }
 </style>
