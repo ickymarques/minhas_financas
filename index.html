@@ -5379,17 +5379,16 @@ function isPendingLoanReimbursement(t){
 function effectiveAccountingMonth(t){
  if(!t)return currentMonth();
  if(t.type==='expense'){
-  // Compra parcelada: segue o mês fixo da compra (purchaseDate) quando informado
-  if(isInstallmentTx(t)){
-   if(/^\d{4}-\d{2}-\d{2}$/.test(t.purchaseDate||''))return t.purchaseDate.slice(0,7);
-   if(/^\d{4}-\d{2}-\d{2}$/.test(t.date||''))return monthKey(t.date);
+  // Compra parcelada: cada parcela segue a data da própria parcela (t.date)
+  if(isInstallmentTx(t)&&/^\d{4}-\d{2}-\d{2}$/.test(t.date||'')){
+   return monthKey(t.date);
   }
-  // Empréstimo de limite / divisão com terceiros: mantém sempre a competência da data da compra
+  // Empréstimo de limite / divisão: segue sempre a data da compra (purchaseDate ou t.date)
   if(isLoanCreditTx(t)){
    if(/^\d{4}-\d{2}-\d{2}$/.test(t.purchaseDate||''))return t.purchaseDate.slice(0,7);
    if(/^\d{4}-\d{2}-\d{2}$/.test(t.date||''))return monthKey(t.date);
   }
-  // Exceção explícita: "Pagar depois" fora de empréstimo de limite segue a data de pagamento/vencimento definida
+  // "Pagar depois" fora de empréstimo de limite segue a data de pagamento/vencimento
   if(t.payLater){
    return monthKey(t.paymentDate||t.date);
   }
