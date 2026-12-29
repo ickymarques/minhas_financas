@@ -5369,16 +5369,6 @@ function isLoanCreditTx(t){
  const sub=String(t.subcategory||'').toLowerCase();
  return cat.includes('crédito')||cat.includes('credito')||sub.includes('empréstimo de limite')||sub.includes('emprestimo de limite')||!!t.linkedIncomeId||!!t.linkedExpenseId;
 }
-function isPendingLoanReimbursement(t){
- if(!t)return false;
- const cat=String(t.category||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
- const sub=String(t.subcategory||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
- const isLoanExpense=(t.type==='expense')&&(cat.includes('credito')||sub.includes('emprestimo de limite')||!!t.linkedIncomeId);
- const isReimbIncome=(t.type==='income')&&(cat==='reembolso'||!!t.linkedExpenseId||!!t.loanReimbursement);
- if(!isLoanExpense&&!isReimbIncome)return false;
- if(t.status==='settled'||t.reimbursementStatus==='settled'||t.loanSettled===true)return false;
- return true;
-}
 function effectiveAccountingMonth(t){
  if(!t)return currentMonth();
  if(t.type==='expense'){
@@ -5517,6 +5507,23 @@ function projectionDataFromMonth(startMonth,n=6){
 }
 function currentMonthInstallmentSummary(targetMonth=getDashboardMonth()){const rows=state.transactions.filter(x=>x.type==='expense'&&effectiveAccountingMonth(x)===targetMonth&&((+x.installmentTotal||1)>1||!!x.installmentGroup||/(?:Parcela\s*)?\d+\s*\/\s*\d+/i.test(x.installmentLabel||'')));return{amount:rows.reduce((sum,x)=>sum+(+x.amount||0),0),count:rows.length}}
 
+function txMonthForLoanFilter(t){
+ if(!t)return '';
+ if(/^\d{4}-\d{2}-\d{2}$/.test(t.purchaseDate||''))return t.purchaseDate.slice(0,7);
+ if(/^\d{4}-\d{2}-\d{2}$/.test(t.date||''))return monthKey(t.date);
+ return '';
+}
+function isPendingLoanReimbursement(t){
+ if(!t)return false;
+ const cat=String(t.category||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+ const sub=String(t.subcategory||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+ const isLoanExpense=(t.type==='expense')&&(cat.includes('credito')||sub.includes('emprestimo de limite')||!!t.linkedIncomeId);
+ const isReimbIncome=(t.type==='income')&&(cat==='reembolso'||!!t.linkedExpenseId||!!t.loanReimbursement);
+ if(!isLoanExpense&&!isReimbIncome)return false;
+ if(t.status==='settled'||t.reimbursementStatus==='settled'||t.loanSettled===true)return false;
+ // Somente compras/lançamentos do mês 2026-12
+ return txMonthForLoanFilter(t)==='2026-12';
+}
 function renderPendingLoanDebtsDashboard(){
  const host=$('#pendingLoanDebtsCard');
  if(!host)return;
@@ -5526,10 +5533,10 @@ function renderPendingLoanDebtsDashboard(){
   <div class="payday-header">
    <div>
     <h2>🤝 Débitos a receber (aguardando pagamento)</h2>
-    <p>Lançamentos de Crédito &gt; Empréstimo de limite e reembolsos pendentes aguardando confirmação de recebimento.</p>
+    <p>Lançamentos de Crédito &gt; Empréstimo de limite e reembolsos de <strong>12/2026</strong> aguardando confirmação de recebimento.</p>
    </div>
    <div class="payday-total-pill">
-    <span>Pendente de confirmação</span>
+    <span>Pendente de confirmação (12/2026)</span>
     <strong>${fmt(totalPending)}</strong>
    </div>
   </div>
@@ -5540,7 +5547,7 @@ function renderPendingLoanDebtsDashboard(){
       <div class="payday-row-icon">⏳</div>
       <div class="payday-row-info">
        <strong>${esc(t.description||'Empréstimo de limite')}</strong>
-       <small>Comp. ${esc(effectiveAccountingMonth(t))} · ${esc(t.account||t.payment||'Conta')} · ${t.type==='expense'?'Débito de terceiro (Crédito > Empréstimo de limite)':'Reembolso'} · Status: aguardando pagamento</small>
+       <small>Compra: ${esc(t.purchaseDate||t.date||'2026-12')} · ${esc(t.account||t.payment||'Conta')} · ${t.type==='expense'?'Débito de terceiro (Crédito > Empréstimo de limite)':'Reembolso'} · Status: aguardando pagamento</small>
       </div>
      </div>
      <div class="payday-row-right">
@@ -5548,7 +5555,7 @@ function renderPendingLoanDebtsDashboard(){
       <button type="button" class="btn primary" style="min-height:32px;padding:4px 10px;font-size:11px;margin-top:4px" data-confirm-loan-reimb="${esc(t.id)}">Confirmar recebimento</button>
      </div>
     </div>
-   `).join(''):empty('Nenhum débito pendente de confirmação no momento.')}
+   `).join(''):empty('Nenhum débito de 12/2026 pendente de confirmação no momento.')}
   </div>`;
  host.querySelectorAll('[data-confirm-loan-reimb]').forEach(btn=>{
   btn.onclick=()=>{
