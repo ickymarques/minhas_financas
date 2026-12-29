@@ -4065,19 +4065,33 @@ html[data-theme="dark"] .payday-row-right span.settled {
 </style>
 
 <style id="mf-loan-debtor-summary-css">
-.loan-debtor-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(265px,1fr));gap:12px;margin:0 0 16px}
-.loan-debtor-card{border:1px solid var(--line);border-radius:14px;background:var(--surface2);padding:14px 16px;display:grid;gap:10px}
-.loan-debtor-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
-.loan-debtor-head strong{font-size:15px;display:block}
-.loan-debtor-head small{font-size:11px;color:var(--muted)}
-.loan-debtor-total{font-size:17px;font-weight:850;color:var(--warn);font-variant-numeric:tabular-nums;white-space:nowrap}
-.loan-debtor-purchases{display:grid;gap:6px;border-top:1px solid var(--line);padding-top:9px}
-.loan-debtor-purchase{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px}
-.loan-debtor-purchase span{color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.loan-debtor-purchase small{color:var(--muted);font-size:10.5px;margin-left:4px}
-.loan-debtor-purchase strong{font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--bad)}
+.loan-debtor-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;margin:0 0 18px}
+.loan-debtor-card{border:1px solid var(--line);border-radius:16px;background:var(--surface2);padding:16px 18px;display:grid;gap:12px;min-width:0;overflow:hidden}
+.loan-debtor-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.loan-debtor-head>div{min-width:0}
+.loan-debtor-head strong{font-size:16px;display:block;color:var(--text)}
+.loan-debtor-head small{font-size:12px;color:var(--muted);display:block;margin-top:2px}
+.loan-debtor-total{font-size:18px;font-weight:850;color:var(--warn);font-variant-numeric:tabular-nums;white-space:nowrap;flex-shrink:0}
+.loan-debtor-purchases{display:grid;gap:8px;border-top:1px solid var(--line);padding-top:11px}
+.loan-debtor-purchase{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;font-size:12.5px;padding:6px 8px;border-radius:10px;background:var(--surface);border:1px solid color-mix(in srgb,var(--line) 75%,transparent)}
+.loan-debtor-purchase>div{min-width:0}
+.loan-debtor-purchase span{display:block;color:var(--text);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.loan-debtor-purchase small{display:block;color:var(--muted);font-size:11px;margin-top:1px}
+.loan-debtor-purchase strong{font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--bad);font-size:13px}
 .loan-debtor-tag{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;font-size:10.5px;font-weight:750;background:color-mix(in srgb,var(--soft-blue,#2563eb) 14%,var(--surface));color:var(--soft-blue,#1265f3);border:1px solid color-mix(in srgb,var(--soft-blue,#2563eb) 28%,transparent)}
 .loan-debtor-tag.missing{background:rgba(245,158,11,.14);color:var(--warn);border-color:rgba(245,158,11,.35)}
+#pendingLoanDebtsCard .payday-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:14px;padding:13px 16px}
+#pendingLoanDebtsCard .payday-row-left{min-width:0}
+#pendingLoanDebtsCard .payday-row-info{min-width:0}
+#pendingLoanDebtsCard .payday-row-info strong{white-space:normal;overflow-wrap:anywhere}
+#pendingLoanDebtsCard .payday-row-right{display:grid;justify-items:end;gap:6px;text-align:right;flex-shrink:0}
+#pendingLoanDebtsCard .loan-row-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+@media(max-width:760px){
+ .loan-debtor-grid{grid-template-columns:1fr}
+ #pendingLoanDebtsCard .payday-row{grid-template-columns:1fr;gap:10px}
+ #pendingLoanDebtsCard .payday-row-right{justify-items:start;text-align:left}
+ #pendingLoanDebtsCard .loan-row-actions{justify-content:flex-start}
+}
 </style>
 
 </head>
@@ -5635,7 +5649,10 @@ function renderPendingLoanDebtsDashboard(){
       <div class="loan-debtor-purchases">
        ${g.items.map(it=>`
         <div class="loan-debtor-purchase">
-         <span title="${esc(it.description||'')}">${esc(it.description||'Empréstimo de limite')}<small>(${esc(formatDateBR(it.purchaseDate||it.date)||'12/2026')})</small></span>
+         <div>
+          <span title="${esc(it.description||'')}">${esc(it.description||'Empréstimo de limite')}</span>
+          <small>Compra: ${esc(formatDateBR(it.purchaseDate||it.date)||'12/2026')}</small>
+         </div>
          <strong>${fmt(it.amount)}</strong>
         </div>
        `).join('')}
@@ -5661,7 +5678,7 @@ function renderPendingLoanDebtsDashboard(){
      </div>
      <div class="payday-row-right">
       <strong>${fmt(t.amount)}</strong>
-      <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;margin-top:4px">
+      <div class="loan-row-actions">
        <button type="button" class="btn" style="min-height:30px;padding:3px 9px;font-size:11px" data-set-debtor="${esc(t.id)}">${debtor?'Trocar pessoa':'Vincular pessoa'}</button>
        <button type="button" class="btn primary" style="min-height:30px;padding:3px 10px;font-size:11px" data-confirm-loan-reimb="${esc(t.id)}">Confirmar recebimento</button>
       </div>
