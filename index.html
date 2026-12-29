@@ -4216,6 +4216,8 @@ html[data-theme="dark"] .payday-row-right span.settled {
         <div class="card section pay-on-payday-widget" id="payOnPaydayDashboardCard" style="margin-top:0"></div>
       </div>
 
+      <div class="card section pay-on-payday-widget" id="pendingLoanDebtsCard" style="margin-top:16px"></div>
+
       <div class="card section" style="margin-top:16px"><div class="section-head"><h2>Projeção rápida</h2><button class="btn" data-go="projection">Detalhar</button></div><div class="projection" id="quickProjection"></div></div>
     </section>
 
@@ -5361,14 +5363,33 @@ function mfNextMonthPaydayFromPurchase(purchaseIso){
 }
 // Mês de competência contábil: compras realizadas no mês M entram na competência M (pagas com o salário/rendimentos de M),
 // mesmo quando o vencimento da fatura ou do 5º dia útil cai no mês seguinte.
+function isLoanCreditTx(t){
+ if(!t)return false;
+ const cat=String(t.category||'').toLowerCase();
+ const sub=String(t.subcategory||'').toLowerCase();
+ return cat.includes('crédito')||cat.includes('credito')||sub.includes('empréstimo de limite')||sub.includes('emprestimo de limite')||!!t.linkedIncomeId||!!t.linkedExpenseId;
+}
+function isPendingLoanReimbursement(t){
+ if(!t||t.type!=='income')return false;
+ const isReimb=String(t.category||'').toLowerCase()==='reembolso'||!!t.linkedExpenseId||!!t.loanReimbursement;
+ if(!isReimb)return false;
+ const pendingByReminder=(typeof MFReminders!=='undefined'&&MFReminders&&typeof MFReminders.pending==='function')?MFReminders.pending(t):false;
+ return t.status==='pending'||t.reimbursementStatus==='pending'||pendingByReminder;
+}
 function effectiveAccountingMonth(t){
  if(!t)return currentMonth();
  if(t.type==='expense'){
-  // Compra parcelada (ou com parcela específica): cada parcela entra na competência da data daquela parcela (t.date)
-  if(isInstallmentTx(t)&&/^\d{4}-\d{2}-\d{2}$/.test(t.date||'')){
-   return monthKey(t.date);
+  // Compra parcelada: segue o mês fixo da compra (purchaseDate) quando informado
+  if(isInstallmentTx(t)){
+   if(/^\d{4}-\d{2}-\d{2}$/.test(t.purchaseDate||''))return t.purchaseDate.slice(0,7);
+   if(/^\d{4}-\d{2}-\d{2}$/.test(t.date||''))return monthKey(t.date);
   }
-  // Exceção explícita: "Pagar depois" com data específica segue a data de pagamento/vencimento definida
+  // Empréstimo de limite / divisão com terceiros: mantém sempre a competência da data da compra
+  if(isLoanCreditTx(t)){
+   if(/^\d{4}-\d{2}-\d{2}$/.test(t.purchaseDate||''))return t.purchaseDate.slice(0,7);
+   if(/^\d{4}-\d{2}-\d{2}$/.test(t.date||''))return monthKey(t.date);
+  }
+  // Exceção explícita: "Pagar depois" fora de empréstimo de limite segue a data de pagamento/vencimento definida
   if(t.payLater){
    return monthKey(t.paymentDate||t.date);
   }
@@ -5383,7 +5404,7 @@ function effectiveAccountingMonth(t){
 function currentMonth(){return today().slice(0,7)}
 function totals(){
  const cm=currentMonth(), td=today(); let income=0,expense=0,mi=0,me=0,futureMonthIncome=0,futureMonthExpense=0;
- state.transactions.forEach(t=>{const a=+t.amount||0,isFuture=(t.date>td||MFReminders.pending(t))&&!t.payOnPayday,isMonth=effectiveAccountingMonth(t)===cm;
+ state.transactions.forEach(t=>{if(isPendingLoanReimbursement(t))return;const a=+t.amount||0,isFuture=(t.date>td||MFReminders.pending(t))&&!t.payOnPayday,isMonth=effectiveAccountingMonth(t)===cm;
    if(!isFuture){if(t.type==='income'){income+=a;if(isMonth)mi+=a}else{expense+=a;if(isMonth)me+=a}}
    else if(isMonth){if(t.type==='income')futureMonthIncome+=a;else futureMonthExpense+=a}
  });
@@ -5471,6 +5492,7 @@ function projectionDataFromMonth(startMonth,n=6){
  state.transactions.forEach(t=>{
   const eff=effectiveAccountingMonth(t);
   if(eff<startMonth){
+   if(isPendingLoanReimbursement(t))return;
    const a=+t.amount||0;
    if(t.type==='income')running+=a;else running-=a;
   }
@@ -5479,7 +5501,7 @@ function projectionDataFromMonth(startMonth,n=6){
  for(let i=0;i<n;i++){
   const d=new Date(startDate.getFullYear(),startDate.getMonth()+i,1),key=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
   let inc=0,exp=0;
-  state.transactions.filter(t=>effectiveAccountingMonth(t)===key).forEach(t=>t.type==='income'?inc+=+t.amount:exp+=+t.amount);
+  state.transactions.filter(t=>effectiveAccountingMonth(t)===key).forEach(t=>{if(t.type==='income'){if(!isPendingLoanReimbursement(t))inc+=+t.amount}else exp+=+t.amount});
   state.recurring.forEach(r=>{
    const match=state.transactions.find(t=>recurringTransactionMatch(r,t,key));
    if(match)duplicates.push({key,recurring:r,transaction:match});
@@ -5492,6 +5514,55 @@ function projectionDataFromMonth(startMonth,n=6){
  return out;
 }
 function currentMonthInstallmentSummary(targetMonth=getDashboardMonth()){const rows=state.transactions.filter(x=>x.type==='expense'&&effectiveAccountingMonth(x)===targetMonth&&((+x.installmentTotal||1)>1||!!x.installmentGroup||/(?:Parcela\s*)?\d+\s*\/\s*\d+/i.test(x.installmentLabel||'')));return{amount:rows.reduce((sum,x)=>sum+(+x.amount||0),0),count:rows.length}}
+
+function renderPendingLoanDebtsDashboard(){
+ const host=$('#pendingLoanDebtsCard');
+ if(!host)return;
+ const pendingRows=(state.transactions||[]).filter(isPendingLoanReimbursement);
+ const totalPending=pendingRows.reduce((s,t)=>s+(+t.amount||0),0);
+ host.innerHTML=`
+  <div class="payday-header">
+   <div>
+    <h2>🤝 Débitos a receber (aguardando pagamento)</h2>
+    <p>Estes valores só entram como entrada no relatório inicial e no saldo após a confirmação de recebimento.</p>
+   </div>
+   <div class="payday-total-pill">
+    <span>Pendente de confirmação</span>
+    <strong>${fmt(totalPending)}</strong>
+   </div>
+  </div>
+  <div class="payday-list">
+   ${pendingRows.length?pendingRows.map(t=>`
+    <div class="payday-row">
+     <div class="payday-row-left">
+      <div class="payday-row-icon">⏳</div>
+      <div class="payday-row-info">
+       <strong>${esc(t.description||'Reembolso / Empréstimo de limite')}</strong>
+       <small>Comp. ${esc(effectiveAccountingMonth(t))} · ${esc(t.account||t.payment||'Conta')} · Status: aguardando pagamento</small>
+      </div>
+     </div>
+     <div class="payday-row-right">
+      <strong>${fmt(t.amount)}</strong>
+      <button type="button" class="btn primary" style="min-height:32px;padding:4px 10px;font-size:11px;margin-top:4px" data-confirm-loan-reimb="${esc(t.id)}">Confirmar recebimento</button>
+     </div>
+    </div>
+   `).join(''):empty('Nenhum débito pendente de confirmação no momento.')}
+  </div>`;
+ host.querySelectorAll('[data-confirm-loan-reimb]').forEach(btn=>{
+  btn.onclick=()=>{
+   const id=btn.dataset.confirmLoanReimb;
+   const tx=(state.transactions||[]).find(x=>x.id===id);
+   if(!tx)return;
+   tx.status='settled';
+   tx.reimbursementStatus='settled';
+   tx.date=today();
+   if(typeof MFReminders!=='undefined'&&MFReminders&&typeof MFReminders.settle==='function')MFReminders.settle(tx);
+   save();
+   showToast('Recebimento confirmado! O valor agora entra como entrada.');
+  };
+ });
+}
+
 function renderDashboard(){
  populateDashboardMonthPicker();
  const dm=getDashboardMonth(),cm=currentMonth(),isCurrent=(dm===cm);
@@ -5520,7 +5591,7 @@ function renderDashboard(){
  $('#recentTx').innerHTML=monthRows.length?renderRecentTransactions(monthRows)+'<button type="button" class="btn recent-older" id="recentOlder">Abrir em Movimentos →</button>':empty('Nenhuma transação registrada nesta competência.');
  const older=$('#recentOlder');if(older)older.onclick=()=>{go('transactions');$('#searchTx').value='';$('#filterType').value='all';$('#filterMonth').value=dm;exactNotificationTransactionIds=[];renderTransactions()};
  const cats={};state.transactions.filter(x=>x.type==='expense'&&effectiveAccountingMonth(x)===dm).forEach(x=>cats[x.category||'Outros']=(cats[x.category||'Outros']||0)+(+x.amount||0));const arr=Object.entries(cats).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]);$('#categoryBars').innerHTML=arr.length?categoryPie(arr):empty('Sem despesas neste mês.');bindCategoryPie();
- $('#quickProjection').innerHTML=projection.map(monthCard).join('');renderPayOnPaydayDashboard(dm);renderCopilotDashboard(projection,month,dm);mfAnimateNumbers();
+ $('#quickProjection').innerHTML=projection.map(monthCard).join('');renderPayOnPaydayDashboard(dm);renderPendingLoanDebtsDashboard();renderCopilotDashboard(projection,month,dm);mfAnimateNumbers();
 }
 
 function mfAnimateNumbers(){
