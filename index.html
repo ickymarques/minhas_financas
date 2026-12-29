@@ -3848,6 +3848,109 @@ html[data-theme="dark"] .payday-row-right span.settled {
   }
 }
 </style>
+<style id="mf-tx-dialog-redesign">
+/* ==========================================================================
+   REMODELAÇÃO DO MODAL DE LANÇAMENTOS (#txDialog) — AMPLO, CLARO & INTUITIVO
+   ========================================================================== */
+#txDialog {
+  width: min(1040px, calc(100vw - 32px)) !important;
+  max-width: 1040px !important;
+  max-height: min(92dvh, 960px) !important;
+  padding: 0 !important;
+  border-radius: 24px !important;
+  border: 1px solid var(--line) !important;
+  background: var(--surface) !important;
+  color: var(--text) !important;
+  overflow: hidden !important;
+}
+
+#txDialog .modal {
+  padding: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  max-height: inherit !important;
+}
+
+#txDialog #txDialogTitle {
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 5 !important;
+  margin: 0 !important;
+  padding: 20px 26px 16px !important;
+  font-size: 20px !important;
+  font-weight: 800 !important;
+  background: var(--surface) !important;
+  border-bottom: 1px solid var(--line) !important;
+}
+
+#txDialog .form-grid {
+  padding: 20px 26px !important;
+  overflow-y: auto !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 14px 16px !important;
+  align-content: start !important;
+}
+
+#txDialog .field input,
+#txDialog .field select {
+  min-height: 44px !important;
+  border-radius: 12px !important;
+}
+
+#txDialog .installment-toggle {
+  padding: 12px 16px !important;
+  border-radius: 14px !important;
+}
+
+#txDialog #splitContainer {
+  padding: 16px !important;
+  border-radius: 16px !important;
+}
+
+#txDialog #splitPartsList {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 12px !important;
+}
+
+#txDialog .modal-actions {
+  position: sticky !important;
+  bottom: 0 !important;
+  z-index: 5 !important;
+  margin: 0 !important;
+  padding: 14px 26px !important;
+  background: var(--surface) !important;
+  border-top: 1px solid var(--line) !important;
+}
+
+@media (max-width: 900px) {
+  #txDialog {
+    width: calc(100vw - 18px) !important;
+    max-height: 94dvh !important;
+  }
+  #txDialog .form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    padding: 16px 18px !important;
+  }
+  #txDialog #splitPartsList {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+@media (max-width: 600px) {
+  #txDialog .form-grid {
+    grid-template-columns: 1fr !important;
+    padding: 14px 16px !important;
+  }
+  #txDialog #txDialogTitle {
+    padding: 16px 18px 14px !important;
+    font-size: 18px !important;
+  }
+  #txDialog .modal-actions {
+    padding: 12px 16px !important;
+  }
+}
+</style>
 </head>
 <body>
 <svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden"><symbol id="uberFrontIcon" viewBox="0 0 48 48">
