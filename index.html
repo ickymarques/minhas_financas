@@ -3850,7 +3850,7 @@ html[data-theme="dark"] .payday-row-right span.settled {
 </style>
 <style id="mf-tx-dialog-redesign">
 /* ==========================================================================
-   REMODELAÇÃO COMPACTA DO MODAL DE LANÇAMENTOS (#txDialog)
+   MODAL DE LANÇAMENTOS (#txDialog) — DESKTOP AMPLO E MOBILE ORIGINAL
    ========================================================================== */
 #txDialog {
   width: min(820px, calc(100vw - 28px)) !important;
@@ -3891,21 +3891,16 @@ html[data-theme="dark"] .payday-row-right span.settled {
   align-content: start !important;
 }
 
-/* Linha 1: Tipo (3), Valor (3), Data (3), Tipo do gasto (3) */
+/* Desktop (acima de 760px): grade compacta de 12 colunas */
 #txDialog .form-grid > .field:has([name="type"]) { grid-column: span 3 !important; }
 #txDialog .form-grid > .field:has([name="amount"]) { grid-column: span 3 !important; }
 #txDialog .form-grid > .field:has([name="date"]) { grid-column: span 3 !important; }
 #txDialog .form-grid > .field:has([name="expenseKind"]) { grid-column: span 3 !important; }
-
-/* Linha 2: Descrição (6), Estabelecimento (6) */
 #txDialog .form-grid > .field:has([name="description"]) { grid-column: span 6 !important; }
 #txDialog .form-grid > .field:has([name="establishment"]) { grid-column: span 6 !important; }
-
-/* Linha 3: Categoria (6), Subcategoria (6) */
 #txDialog .form-grid > .field:has([name="category"]) { grid-column: span 6 !important; }
 #txDialog .form-grid > .field:has([name="subcategory"]) { grid-column: span 6 !important; }
 
-/* Linha 4: Banco + Meio de pagamento (12) */
 #txDialog .tx-payment-row {
   grid-column: span 12 !important;
   display: grid !important;
@@ -3913,7 +3908,6 @@ html[data-theme="dark"] .payday-row-right span.settled {
   gap: 10px 12px !important;
 }
 
-/* Toggles compactos em grade de 2 colunas */
 #txDialog #splitToggleField,
 #txDialog #installmentToggleField,
 #txDialog .form-grid > .field:has(#txPayLater),
@@ -3929,7 +3923,6 @@ html[data-theme="dark"] .payday-row-right span.settled {
 #txDialog .installment-toggle strong { font-size: 12.5px !important; }
 #txDialog .installment-toggle small { font-size: 10.5px !important; margin-top: 2px !important; }
 
-/* Campos condicionais de parcelamento / pagar depois / tags */
 #txDialog .pay-later-fields:not(#payOnPaydayField),
 #txDialog .installment-fields,
 #txDialog .form-grid > .field:has([name="tags"]) {
@@ -3969,16 +3962,41 @@ html[data-theme="dark"] .payday-row-right span.settled {
   border-top: 1px solid var(--line) !important;
 }
 
+/* ==========================================================================
+   MOBILE (<= 760px): RESTAURADO EXATAMENTE AO LAYOUT VERTICAL ORIGINAL
+   ========================================================================== */
 @media (max-width: 760px) {
   #txDialog {
-    width: calc(100vw - 16px) !important;
+    width: calc(100% - 18px) !important;
+    max-width: none !important;
     max-height: 92dvh !important;
+    border-radius: 26px !important;
+    margin: auto !important;
   }
+
+  #txDialog #txDialogTitle {
+    padding: 18px 20px 14px !important;
+    font-size: 19px !important;
+  }
+
   #txDialog .form-grid {
+    display: grid !important;
     grid-template-columns: 1fr !important;
-    padding: 14px 16px !important;
+    gap: 12px !important;
+    padding: 16px 20px !important;
   }
+
+  /* Todos os campos e toggles ocupam 100% da largura, em coluna única */
   #txDialog .form-grid > .field,
+  #txDialog .form-grid > .field:has([name="type"]),
+  #txDialog .form-grid > .field:has([name="amount"]),
+  #txDialog .form-grid > .field:has([name="date"]),
+  #txDialog .form-grid > .field:has([name="expenseKind"]),
+  #txDialog .form-grid > .field:has([name="description"]),
+  #txDialog .form-grid > .field:has([name="establishment"]),
+  #txDialog .form-grid > .field:has([name="category"]),
+  #txDialog .form-grid > .field:has([name="subcategory"]),
+  #txDialog .form-grid > .field:has([name="tags"]),
   #txDialog .tx-payment-row,
   #txDialog #splitToggleField,
   #txDialog #installmentToggleField,
@@ -3988,10 +4006,60 @@ html[data-theme="dark"] .payday-row-right span.settled {
   #txDialog .installment-fields,
   #txDialog #splitContainer {
     grid-column: 1 / -1 !important;
+    width: 100% !important;
   }
-  #txDialog .tx-payment-row,
+
+  #txDialog .tx-payment-row {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: end !important;
+    gap: 10px !important;
+  }
+  #txDialog .tx-payment-row > .field {
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+  }
+
+  #txDialog .field {
+    gap: 6px !important;
+  }
+  #txDialog .field label {
+    font-size: 12px !important;
+  }
+  #txDialog .field input,
+  #txDialog .field select {
+    min-height: 48px !important;
+    height: 48px !important;
+    padding: 10px 12px !important;
+    border-radius: 14px !important;
+    font-size: 16px !important;
+    width: 100% !important;
+  }
+
+  #txDialog .installment-toggle {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 16px !important;
+    padding: 14px 16px !important;
+    border-radius: 14px !important;
+    width: 100% !important;
+  }
+  #txDialog .installment-toggle strong {
+    font-size: 13px !important;
+  }
+  #txDialog .installment-toggle small {
+    font-size: 11px !important;
+    margin-top: 3px !important;
+  }
+
   #txDialog #splitPartsList {
     grid-template-columns: 1fr !important;
+  }
+
+  #txDialog .modal-actions {
+    padding: 14px 20px !important;
+    gap: 10px !important;
   }
 }
 </style>
