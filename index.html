@@ -4063,6 +4063,23 @@ html[data-theme="dark"] .payday-row-right span.settled {
   }
 }
 </style>
+
+<style id="mf-loan-debtor-summary-css">
+.loan-debtor-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(265px,1fr));gap:12px;margin:0 0 16px}
+.loan-debtor-card{border:1px solid var(--line);border-radius:14px;background:var(--surface2);padding:14px 16px;display:grid;gap:10px}
+.loan-debtor-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.loan-debtor-head strong{font-size:15px;display:block}
+.loan-debtor-head small{font-size:11px;color:var(--muted)}
+.loan-debtor-total{font-size:17px;font-weight:850;color:var(--warn);font-variant-numeric:tabular-nums;white-space:nowrap}
+.loan-debtor-purchases{display:grid;gap:6px;border-top:1px solid var(--line);padding-top:9px}
+.loan-debtor-purchase{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px}
+.loan-debtor-purchase span{color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.loan-debtor-purchase small{color:var(--muted);font-size:10.5px;margin-left:4px}
+.loan-debtor-purchase strong{font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--bad)}
+.loan-debtor-tag{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;font-size:10.5px;font-weight:750;background:color-mix(in srgb,var(--soft-blue,#2563eb) 14%,var(--surface));color:var(--soft-blue,#1265f3);border:1px solid color-mix(in srgb,var(--soft-blue,#2563eb) 28%,transparent)}
+.loan-debtor-tag.missing{background:rgba(245,158,11,.14);color:var(--warn);border-color:rgba(245,158,11,.35)}
+</style>
+
 </head>
 <body>
 <svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden"><symbol id="uberFrontIcon" viewBox="0 0 48 48">
@@ -4450,6 +4467,11 @@ html[data-theme="dark"] .payday-row-right span.settled {
       <span class="switch"><input type="checkbox" name="createReimbursementIncome" id="txCreateReimbursementIncome" checked><span class="switch-track"></span></span>
     </label>
     <div class="tx-reimb-fields" id="txReimbursementBuilderFields">
+      <div class="field full">
+        <label for="txLoanDebtor">Quem deve este débito (pessoa / responsável)</label>
+        <input type="text" name="debtor" id="txLoanDebtor" list="loanDebtorsList" placeholder="Ex.: Mãe, Ivan, Moreco...">
+        <datalist id="loanDebtorsList"></datalist>
+      </div>
       <div class="field full">
         <label for="txReimbDescription">Descrição do reembolso (quem pagou / referência)</label>
         <input type="text" name="reimbDescription" id="txReimbDescription" placeholder="Ex.: Pagamento / Reembolso — Trança de cabelo...">
@@ -5551,50 +5573,128 @@ function isPendingLoanReimbursement(t){
  // Somente compras/lançamentos do mês 2026-12
  return txMonthForLoanFilter(t)==='2026-12';
 }
+function inferLoanDebtor(t){
+ if(!t)return '';
+ const direct=String(t.debtor||t.counterparty||'').trim();
+ if(direct)return direct;
+ const desc=String(t.description||'');
+ const parenMatch=desc.match(/\([^()]*-\s*([^()]+)\)\s*$/);
+ if(parenMatch&&parenMatch[2])return parenMatch[2].trim();
+ const dashMatch=desc.match(/\b(?:com|para|de|do|da)\s+([A-ZÁÉÍÓÚÂÊÔÃÕÇ][a-zàéíóúâêôãõç]+)\b/);
+ if(dashMatch&&dashMatch[1])return dashMatch[1].trim();
+ return '';
+}
+function populateLoanDebtorsDatalist(){
+ const dl=$('#loanDebtorsList');
+ if(!dl)return;
+ const names=new Set(['Mãe','Pai','Ivan','Moreco']);
+ (state.transactions||[]).forEach(t=>{const d=inferLoanDebtor(t);if(d)names.add(d);});
+ dl.innerHTML=[...names].sort((a,b)=>a.localeCompare(b,'pt-BR')).map(n=>`<option value="${esc(n)}"></option>`).join('');
+}
 function renderPendingLoanDebtsDashboard(){
  const host=$('#pendingLoanDebtsCard');
  if(!host)return;
+ populateLoanDebtorsDatalist();
  const pendingRows=(state.transactions||[]).filter(isPendingLoanReimbursement);
  const totalPending=pendingRows.reduce((s,t)=>s+(+t.amount||0),0);
+ const byPerson=new Map();
+ pendingRows.forEach(t=>{
+  const person=inferLoanDebtor(t)||'Sem pessoa vinculada';
+  if(!byPerson.has(person))byPerson.set(person,{person,total:0,items:[]});
+  const entry=byPerson.get(person);
+  entry.total+=(+t.amount||0);
+  entry.items.push(t);
+ });
+ const personGroups=[...byPerson.values()].sort((a,b)=>{
+  if(a.person==='Sem pessoa vinculada')return 1;
+  if(b.person==='Sem pessoa vinculada')return -1;
+  return b.total-a.total;
+ });
  host.innerHTML=`
   <div class="payday-header">
    <div>
     <h2>🤝 Débitos a receber (aguardando pagamento)</h2>
-    <p>Lançamentos de Crédito &gt; Empréstimo de limite e reembolsos de <strong>12/2026</strong> aguardando confirmação de recebimento.</p>
+    <p>Resumo por pessoa e compras de Crédito &gt; Empréstimo de limite / reembolsos de <strong>12/2026</strong> aguardando confirmação.</p>
    </div>
    <div class="payday-total-pill">
     <span>Pendente de confirmação (12/2026)</span>
     <strong>${fmt(totalPending)}</strong>
    </div>
   </div>
+  ${personGroups.length?`
+   <div class="loan-debtor-grid">
+    ${personGroups.map(g=>`
+     <div class="loan-debtor-card">
+      <div class="loan-debtor-head">
+       <div>
+        <strong>${esc(g.person)}</strong>
+        <small>${g.items.length} ${g.items.length===1?'compra':'compras'} pendente${g.items.length===1?'':'s'}</small>
+       </div>
+       <div class="loan-debtor-total">${fmt(g.total)}</div>
+      </div>
+      <div class="loan-debtor-purchases">
+       ${g.items.map(it=>`
+        <div class="loan-debtor-purchase">
+         <span title="${esc(it.description||'')}">${esc(it.description||'Empréstimo de limite')}<small>(${esc(formatDateBR(it.purchaseDate||it.date)||'12/2026')})</small></span>
+         <strong>${fmt(it.amount)}</strong>
+        </div>
+       `).join('')}
+      </div>
+     </div>
+    `).join('')}
+   </div>
+  `:''}
   <div class="payday-list">
-   ${pendingRows.length?pendingRows.map(t=>`
+   ${pendingRows.length?pendingRows.map(t=>{
+    const debtor=inferLoanDebtor(t);
+    return `
     <div class="payday-row">
      <div class="payday-row-left">
       <div class="payday-row-icon">⏳</div>
       <div class="payday-row-info">
-       <strong>${esc(t.description||'Empréstimo de limite')}</strong>
-       <small>Compra: ${esc(t.purchaseDate||t.date?formatDateBR(t.purchaseDate||t.date):'12/2026')} · ${esc(t.account||t.payment||'Conta')} · ${t.type==='expense'?'Débito de terceiro (Crédito > Empréstimo de limite)':'Reembolso'} · Status: aguardando pagamento</small>
+       <div class="tx-title-line">
+        <strong>${esc(t.description||'Empréstimo de limite')}</strong>
+        <span class="loan-debtor-tag ${debtor?'':'missing'}">${debtor?'👤 '+esc(debtor):'⚠️ Sem pessoa'}</span>
+       </div>
+       <small>Compra: ${esc(t.purchaseDate||t.date?formatDateBR(t.purchaseDate||t.date):'12/2026')} · ${esc(t.account||t.payment||'Conta')} · ${t.type==='expense'?'Débito de terceiro':'Reembolso'}</small>
       </div>
      </div>
      <div class="payday-row-right">
       <strong>${fmt(t.amount)}</strong>
-      <button type="button" class="btn primary" style="min-height:32px;padding:4px 10px;font-size:11px;margin-top:4px" data-confirm-loan-reimb="${esc(t.id)}">Confirmar recebimento</button>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;margin-top:4px">
+       <button type="button" class="btn" style="min-height:30px;padding:3px 9px;font-size:11px" data-set-debtor="${esc(t.id)}">${debtor?'Trocar pessoa':'Vincular pessoa'}</button>
+       <button type="button" class="btn primary" style="min-height:30px;padding:3px 10px;font-size:11px" data-confirm-loan-reimb="${esc(t.id)}">Confirmar recebimento</button>
+      </div>
      </div>
-    </div>
-   `).join(''):empty('Nenhum débito de 12/2026 pendente de confirmação no momento.')}
+    </div>`;
+   }).join(''):empty('Nenhum débito de 12/2026 pendente de confirmação no momento.')}
   </div>`;
+ host.querySelectorAll('[data-set-debtor]').forEach(btn=>{
+  btn.onclick=()=>{
+   const id=btn.dataset.setDebtor;
+   const tx=(state.transactions||[]).find(x=>x.id===id);
+   if(!tx)return;
+   const current=inferLoanDebtor(tx);
+   const next=window.prompt('Para quem é este débito a receber?',current||'');
+   if(next===null)return;
+   tx.debtor=next.trim();
+   const linkedInc=(state.transactions||[]).find(x=>tx.linkedIncomeId&&x.id===tx.linkedIncomeId);
+   if(linkedInc)linkedInc.debtor=tx.debtor;
+   save();
+  };
+ });
  host.querySelectorAll('[data-confirm-loan-reimb]').forEach(btn=>{
   btn.onclick=()=>{
    const id=btn.dataset.confirmLoanReimb;
    const tx=(state.transactions||[]).find(x=>x.id===id);
    if(!tx)return;
+   const debtor=inferLoanDebtor(tx);
    tx.status='settled';
    tx.reimbursementStatus='settled';
    tx.loanSettled=true;
    if(tx.type==='expense'){
     const linkedInc=(state.transactions||[]).find(x=>x.id===tx.linkedIncomeId||(tx.linkedIncomeId&&x.id===tx.linkedIncomeId));
-    if(linkedInc){linkedInc.status='settled';linkedInc.reimbursementStatus='settled';linkedInc.date=today();}
+    if(linkedInc){linkedInc.status='settled';linkedInc.reimbursementStatus='settled';linkedInc.date=today();if(debtor)linkedInc.debtor=debtor;}
     else{
      const reimbId=uid();
      state.transactions.push({
@@ -5609,17 +5709,14 @@ function renderPendingLoanDebtsDashboard(){
       date:today(),
       status:'settled',
       reimbursementStatus:'settled',
-      linkedExpenseId:tx.id,
-      loanReimbursement:true
+      loanReimbursement:true,
+      debtor:debtor||'',
+      linkedExpenseId:tx.id
      });
      tx.linkedIncomeId=reimbId;
     }
-   }else{
-    tx.date=today();
    }
-   if(typeof MFReminders!=='undefined'&&MFReminders&&typeof MFReminders.settle==='function')MFReminders.settle(tx);
    save();
-   showToast('Recebimento confirmado! O valor agora entra como entrada.');
   };
  });
 }
