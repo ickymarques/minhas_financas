@@ -5370,11 +5370,14 @@ function isLoanCreditTx(t){
  return cat.includes('crédito')||cat.includes('credito')||sub.includes('empréstimo de limite')||sub.includes('emprestimo de limite')||!!t.linkedIncomeId||!!t.linkedExpenseId;
 }
 function isPendingLoanReimbursement(t){
- if(!t||t.type!=='income')return false;
- const isReimb=String(t.category||'').toLowerCase()==='reembolso'||!!t.linkedExpenseId||!!t.loanReimbursement;
- if(!isReimb)return false;
- const pendingByReminder=(typeof MFReminders!=='undefined'&&MFReminders&&typeof MFReminders.pending==='function')?MFReminders.pending(t):false;
- return t.status==='pending'||t.reimbursementStatus==='pending'||pendingByReminder;
+ if(!t)return false;
+ const cat=String(t.category||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+ const sub=String(t.subcategory||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+ const isLoanExpense=(t.type==='expense')&&(cat.includes('credito')||sub.includes('emprestimo de limite')||!!t.linkedIncomeId);
+ const isReimbIncome=(t.type==='income')&&(cat==='reembolso'||!!t.linkedExpenseId||!!t.loanReimbursement);
+ if(!isLoanExpense&&!isReimbIncome)return false;
+ if(t.status==='settled'||t.reimbursementStatus==='settled'||t.loanSettled===true)return false;
+ return true;
 }
 function effectiveAccountingMonth(t){
  if(!t)return currentMonth();
@@ -5523,7 +5526,7 @@ function renderPendingLoanDebtsDashboard(){
   <div class="payday-header">
    <div>
     <h2>🤝 Débitos a receber (aguardando pagamento)</h2>
-    <p>Estes valores só entram como entrada no relatório inicial e no saldo após a confirmação de recebimento.</p>
+    <p>Lançamentos de Crédito &gt; Empréstimo de limite e reembolsos pendentes aguardando confirmação de recebimento.</p>
    </div>
    <div class="payday-total-pill">
     <span>Pendente de confirmação</span>
@@ -5536,8 +5539,8 @@ function renderPendingLoanDebtsDashboard(){
      <div class="payday-row-left">
       <div class="payday-row-icon">⏳</div>
       <div class="payday-row-info">
-       <strong>${esc(t.description||'Reembolso / Empréstimo de limite')}</strong>
-       <small>Comp. ${esc(effectiveAccountingMonth(t))} · ${esc(t.account||t.payment||'Conta')} · Status: aguardando pagamento</small>
+       <strong>${esc(t.description||'Empréstimo de limite')}</strong>
+       <small>Comp. ${esc(effectiveAccountingMonth(t))} · ${esc(t.account||t.payment||'Conta')} · ${t.type==='expense'?'Débito de terceiro (Crédito > Empréstimo de limite)':'Reembolso'} · Status: aguardando pagamento</small>
       </div>
      </div>
      <div class="payday-row-right">
@@ -5554,7 +5557,32 @@ function renderPendingLoanDebtsDashboard(){
    if(!tx)return;
    tx.status='settled';
    tx.reimbursementStatus='settled';
-   tx.date=today();
+   tx.loanSettled=true;
+   if(tx.type==='expense'){
+    const linkedInc=(state.transactions||[]).find(x=>x.id===tx.linkedIncomeId||(tx.linkedIncomeId&&x.id===tx.linkedIncomeId));
+    if(linkedInc){linkedInc.status='settled';linkedInc.reimbursementStatus='settled';linkedInc.date=today();}
+    else{
+     const reimbId=uid();
+     state.transactions.push({
+      id:reimbId,
+      type:'income',
+      amount:+tx.amount||0,
+      description:'Pagamento / Reembolso — '+(tx.description||'Empréstimo de limite'),
+      category:'Reembolso',
+      subcategory:'Reembolso geral 🔄',
+      account:tx.account||'',
+      payment:(tx.account?tx.account+' - ':'')+'Pix',
+      date:today(),
+      status:'settled',
+      reimbursementStatus:'settled',
+      linkedExpenseId:tx.id,
+      loanReimbursement:true
+     });
+     tx.linkedIncomeId=reimbId;
+    }
+   }else{
+    tx.date=today();
+   }
    if(typeof MFReminders!=='undefined'&&MFReminders&&typeof MFReminders.settle==='function')MFReminders.settle(tx);
    save();
    showToast('Recebimento confirmado! O valor agora entra como entrada.');
